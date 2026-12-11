@@ -20,13 +20,22 @@ disable-model-invocation: true
 
 ## 플러그인 층 공통 절차
 
-⑦·⑧·⑨처럼 Claude Code 플러그인을 쓰는 단계의 플러그인 층은 아래 절차를 따른다. 각 단계에는 플러그인별 값(`id` 접두어, 마켓 이름, 설치 명령, 없을 때 덧붙일 설명, project·local 범위뿐일 때의 영향)과 그 단계에만 있는 처리만 적는다. doctor도 1번의 기준으로 플러그인을 찾는다. 기준을 여기에만 두어 단계마다 어긋나지 않게 하기 위해서다.
+⑥·⑦·⑧처럼 Claude Code 플러그인을 쓰는 단계의 플러그인 층은 아래 절차를 따른다. 각 단계에는 플러그인별 값(`id` 접두어, 마켓 이름, 설치 명령, 없을 때 덧붙일 설명, project·local 범위뿐일 때의 영향)과 그 단계에만 있는 처리만 적는다. doctor도 1번의 기준으로 플러그인을 찾는다. 기준을 여기에만 두어 단계마다 어긋나지 않게 하기 위해서다.
 
 1. **찾기**: `claude plugin list --json`에서 `id`가 단계에서 정한 접두어로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 이 목록에는 다른 프로젝트에만 설치된 항목도 나오므로, 그런 항목은 이 프로젝트에서 쓸 수 없는 것으로 본다. 여러 개가 남으면 `user` 범위를 쓴다.
 2. **없음**: 단계에서 정한 "없을 때 덧붙일 설명"과 함께 `설치 (Recommended)` / `설치 안 함`을 묻는다. 설치하면 `claude plugin marketplace list --json`에 단계에서 정한 이름의 마켓이 없을 때만 마켓 추가 명령을 실행하고, 이어서 설치 명령을 실행한다. 실행할 명령을 질문에 함께 보여 준다.
 3. **꺼짐**: 찾은 항목의 `enabled`가 `false`면 `claude plugin enable <id>`로 켤지 묻는다.
 4. **project·local 범위뿐**: 남은 항목이 project·local 범위뿐이면 다른 프로젝트에서는 이 플러그인을 쓸 수 없다고 알리고(단계에서 정한 영향을 덧붙인다) `user 범위로도 설치 (Recommended)` / `그대로 두기`를 묻는다. 설치하면 2와 같은 명령을 실행한다.
-5. **거절과 실패**: 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 그 단계(⑦·⑧·⑨ 중 하나) 전체를 멈춘다. 플러그인 없이는 나머지 층이 쓸모없기 때문이다. `그대로 두기`는 거절이 아니므로 다음 층으로 간다.
+5. **거절과 실패**: 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 그 단계(⑥·⑦·⑧ 중 하나) 전체를 멈춘다. 플러그인 없이는 나머지 층이 쓸모없기 때문이다. `그대로 두기`는 거절이 아니므로 다음 층으로 간다.
+
+## 개발 프로젝트 판정
+
+⑦ fluent-korean과 ⑨ codegraph는 개발 프로젝트인지에 따라 권장안이 달라진다. 판정은 setup 안에서 한 번만 묻고, 뒤 단계는 앞 단계에서 받은 답을 그대로 쓴다. 같은 질문을 두 번 하지 않기 위해서다. doctor도 아래 감지 기준을 쓴다.
+
+- 감지 기준: 아래 중 하나라도 해당하면 개발 프로젝트로 감지한다. 감지는 추정이므로, 사용자가 답한 것만 확인된 판정으로 넘긴다.
+  - 루트에 매니페스트(`package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `Gemfile`, `composer.json`, `Package.swift`, `pubspec.yaml`, `CMakeLists.txt`, `*.csproj`, `*.sln`)가 있다.
+  - `git ls-files`에 소스 파일(`.ts`, `.js`, `.py`, `.go`, `.rs`, `.java`, `.kt`, `.cs`, `.php`, `.rb`, `.swift`, `.c`, `.cpp`, `.scala`, `.dart`, `.vue`, `.svelte` 등)이 있다.
+  - `codegraph status --json`의 `initialized`가 `true`이고 `nodeCount`가 0보다 크다. codegraph가 없거나 명령이 실패하면 이 항목은 해당 없음으로 본다.
 
 ## 순서
 
@@ -136,33 +145,60 @@ disable-model-invocation: true
 
 필요한 상위 디렉터리는 만들고, `.DS_Store`는 복사하지 않는다.
 
-### ⑥ codegraph
+### ⑥ oh-my-claudecode
 
-codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.codegraph/codegraph.db`)로 만들고, Claude가 MCP 도구로 그 그래프를 조회하게 한다. 파일을 하나씩 열어 찾는 대신 그래프에서 바로 답을 얻으므로 도구 호출·토큰·시간이 크게 줄어든다. 모두 로컬에서 동작하고 API 키가 필요 없다.
+oh-my-claudecode(OMC, MIT 라이선스)는 Claude Code에 전문 에이전트, 작업 흐름 스킬(`/oh-my-claudecode:*`), 훅, 상태 표시줄(HUD)을 더하는 다중 에이전트 오케스트레이션 도구다. 세 부분으로 나뉜다.
 
-⑤-b까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 → 프로젝트 층 순서로 본다. CLI 층과 연결 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 어느 층에서든 사용자가 거절하면 그 뒤 층은 건너뛰고 ⑦로 간다. 연결 없이 인덱스만 만들면 Claude가 그래프를 쓰지 못하기 때문이다.
+- 플러그인: 세션 안에서 쓰는 스킬, 에이전트, 훅을 제공하고 플러그인 갱신으로 업데이트된다. 플러그인이 없으면 `omc setup`이 같은 것을 `~/.claude`에 직접 복사하는데, 두 방식이 섞이면 훅과 스킬이 중복된다. 그래서 이 하네스는 플러그인 방식을 기준으로 한다.
+- CLI `omc`: npm 패키지 이름은 `oh-my-claude-sisyphus`다(플러그인 이름과 다르다). 전역 세팅(`omc setup`), 진단(`omc doctor`), 갱신(`omc update`)에 쓴다.
+- 전역 세팅: `~/.claude` 아래 훅, HUD, `CLAUDE.md`의 OMC 지침을 맞춘다. 모든 프로젝트에 적용된다.
 
-1. **CLI 층**: `command -v codegraph`로 확인한다. 있으면 다음 층으로 간다.
-   - 없으면 아래를 설명한 뒤 `설치 (Recommended)` / `설치 안 함`을 묻는다.
-     - 코드베이스를 그래프로 만들어 Claude가 구조를 바로 조회하게 하는 도구다.
-     - 도구 호출이 약 88%, 토큰이 약 62%, 작업 시간이 약 53% 줄어든다.
-     - 파일이 바뀌면 그래프가 자동으로 갱신되고, 코드는 기기 밖으로 나가지 않는다.
-     - 익명 사용 통계가 기본으로 켜져 있다. `codegraph telemetry off`로 끌 수 있다.
-   - 설치하면 `command -v npm`이 있을 때 `npm i -g @colbymchenry/codegraph`를, 없을 때 `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`를 실행한다. 실행할 명령을 질문에 함께 보여 준다. 설치가 실패하면(예: npm 권한 오류) 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 ⑥을 멈추고 ⑦로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 ⑥을 멈추고 ⑦로 간다.
-2. **연결 층**: `claude mcp get codegraph`로 Claude Code에 연결됐는지 본다. 종료 코드가 0이면 연결된 것이므로 다음 층으로 간다(범위와 무관하게 찾는다).
-   - 없으면 아래 전역 변경을 모두 알리고 연결할지 묻는다.
-     - `~/.claude.json`: codegraph MCP 서버(user 범위)
-     - `~/.claude/settings.json`: `mcp__codegraph__*` 자동 허용 권한, 프롬프트마다 실행되는 `UserPromptSubmit` 훅(`codegraph prompt-hook`)
-     - `~/.claude/CLAUDE.md`: `<!-- CODEGRAPH_START -->` 표식으로 감싼 사용 안내 섹션. `.codegraph/`가 있는 저장소에서만 codegraph를 쓰라는 내용이다.
-     - 되돌리려면 `codegraph uninstall --target=claude --location=global --keep-cli`를 실행한다.
-   - 연결하면 `codegraph install --target=claude --location=global --yes`를 실행한다. `--location=local`은 쓰지 않는다. 프로젝트 `CLAUDE.md`에 섹션이 덧붙어 ④에서 설치한 파일이 원본과 달라지기 때문이다.
-3. **프로젝트 층**: 저장소 루트에서 `codegraph status --json`을 실행해 `initialized`가 `true`면 이미 세팅된 것이므로 건너뛴다. 명령이 실패하거나 JSON을 읽을 수 없으면 세팅되지 않은 것으로 본다.
-   - 개발 프로젝트인지 판정한다. 루트에 매니페스트(`package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `Gemfile`, `composer.json`, `Package.swift`, `pubspec.yaml`, `CMakeLists.txt`, `*.csproj`, `*.sln`)가 있거나, `git ls-files`에 소스 파일(`.ts`, `.js`, `.py`, `.go`, `.rs`, `.java`, `.kt`, `.cs`, `.php`, `.rb`, `.swift`, `.c`, `.cpp`, `.scala`, `.dart`, `.vue`, `.svelte` 등)이 있으면 개발 프로젝트로 본다.
-   - 개발 프로젝트로 판정되면 감지한 근거를 보여 주고 `세팅 (Recommended)` / `세팅 안 함`으로 적극 권장한다. 이 프로젝트에서 Claude가 코드를 찾을 때마다 위 이점을 얻는다는 점을 강조한다.
-   - 판정되지 않아도 건너뛰지 않는다. 코드가 아직 없거나 감지 기준 밖일 수 있기 때문이다. "개발 프로젝트라면 세팅을 권장한다"고 설명하고 `개발 프로젝트다, 세팅한다` / `개발 프로젝트가 아니다(건너뛰기)`를 한 질문으로 묻는다.
-   - 세팅하면 저장소 루트에서 `codegraph init --yes`를 실행하고, `codegraph status --json`으로 `initialized: true`와 파일·노드 수를 확인한다.
-   - `init`은 `.codegraph/`만 만든다. 그 안의 자체 `.gitignore`가 데이터베이스를 제외하므로 루트 `.gitignore`는 건드리지 않는다.
+OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다.
+
+⑤-b까지 끝낸 뒤 진행한다. 플러그인 층 → Node 층 → CLI 층 → 전역 세팅 층 순서로 본다. 모든 층이 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다.
+
+"플러그인으로 세팅"은 CLI 없이 끝내는 경로다. ⑥의 나머지를 건너뛰고 ⑦로 가며, 마무리에서 Claude Code를 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`으로 전역 세팅을 하라고 안내한다. 플러그인 스킬이 CLI 없이 같은 세팅을 하기 때문이다.
+
+1. **플러그인 층**: "플러그인 층 공통 절차"를 따른다.
+   - `id` 접두어: `oh-my-claudecode@`
+   - 마켓: 이름 `omc`, 추가 명령 `claude plugin marketplace add https://github.com/Yeachan-Heo/oh-my-claudecode`
+   - 설치 명령: `claude plugin install oh-my-claudecode@omc --scope user`
+   - 없을 때 덧붙일 설명: 에이전트·스킬·훅이 모든 프로젝트의 세션에 더해지고, 훅이 프롬프트의 키워드(예: `autopilot`, `ralph`)를 감지해 작업 방식을 바꿀 수 있다. Node.js 20 이상이 필요하며 다음 층에서 확인한다. 새로 설치한 플러그인은 Claude Code를 다시 시작해야 쓸 수 있다.
+   - project·local 범위뿐일 때의 영향: 다른 프로젝트에서는 `/oh-my-claudecode:*` 스킬과 에이전트를 쓰지 못한다.
+   - `그대로 두기`를 고르면 CLI 층까지만 진행하고 전역 세팅 층은 건너뛴다. `omc setup`은 user 설정의 `enabledPlugins`만 보고 플러그인이 있는지 판단하므로, 전역 훅과 스킬을 따로 설치해 이 프로젝트에서 플러그인과 중복되기 때문이다.
+2. **Node 층**: `command -v node`와 `node --version`을 본다.
+   - 없거나 20보다 낮으면 플러그인 훅이 모든 세션에서 오류를 낸다고 알리고 `끄기 (Recommended)` / `켜 두기`를 묻는다. 끄면 `claude plugin disable <id>`를 실행하고, Node.js 20 이상을 설치한 뒤 `claude plugin enable <id>`로 다시 켜거나 setup을 다시 실행하라고 안내한다. 어느 쪽이든 ⑥을 멈추고 ⑦로 간다. CLI도 Node.js가 있어야 동작하기 때문이다.
+   - 26보다 높으면 OMC가 명시한 지원 범위(20~26) 밖이라고 알리고 계속한다.
+3. **CLI 층**: `command -v omc`가 있으면 `omc --version`으로 버전을 기록하고 다음 층으로 간다. 없으면 설치할 수 있는 상황인지 보고 나눈다.
+   - **npm 없음**(`command -v npm` 없음): npm이 없어 CLI를 설치할 수 없다고 알리고 "플러그인으로 세팅"으로 간다.
+   - **npm 있음**: `npm config get prefix`로 전역 설치 위치를 얻고, `<prefix>/lib/node_modules`(없으면 `<prefix>`)에 쓸 수 있는지 `test -w`로 본다.
+     - 쓸 수 있으면 `npm 전역 설치 (Recommended)` / `플러그인으로 세팅`을 묻는다. 설치 명령은 `npm i -g oh-my-claude-sisyphus@latest`이고, 질문에 함께 보여 준다.
+     - 쓸 수 없으면 `sudo`가 필요하다고 알리고 `플러그인으로 세팅 (Recommended)` / `직접 sudo로 설치`를 묻는다. `sudo`로 설치하면 root 소유 파일이 남아 이후 `omc update`에도 `sudo`가 필요해지기 때문에 권하지 않는다. `직접 sudo로 설치`를 고르면 Claude가 실행하지 않는다. Bash 도구에는 터미널이 없어 `sudo`가 비밀번호를 받지 못하기 때문이다. 사용자에게 프롬프트에 `! sudo npm i -g oh-my-claude-sisyphus@latest`를 입력하라고 안내하고, 끝났다고 하면 아래 확인으로 간다.
+   - 설치 명령이 실패하면 오류를 보고하고 "플러그인으로 세팅"으로 간다. 다른 설치 방법으로 자동으로 바꾸지 않는다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
+   - 설치한 뒤 `command -v omc`로 다시 확인한다. 찾지 못하면 `<prefix>/bin`이 `PATH`에 없을 수 있다고 안내하고 "플러그인으로 세팅"으로 간다.
+4. **전역 세팅 층**: CLI가 있고 플러그인 층에서 user 범위 항목을 쓰게 됐을 때만 진행한다.
+   1. 세팅 여부를 본다. `omc setup`은 `~/.claude/.omc-version.json`을, `/oh-my-claudecode:omc-setup`은 `~/.claude/.omc-config.json`의 `setupCompleted`를 남긴다. 어느 한쪽만 있을 수도 있고 둘 다 있을 수도 있다. 읽을 수 없는 JSON이면 고치지 말고 그렇다고 보고한 뒤 이 층을 끝낸다.
+      - 둘 다 없으면 다음 단계로 간다.
+      - `.omc-version.json`의 `version`이 `omc --version`과 다르면 세팅이 예전 버전이라고 알리고 `다시 세팅 (Recommended)` / `그대로 두기`를 묻는다. `다시 세팅`이면 다음 단계로 가고, 아니면 이 층을 끝낸다.
+      - 그 밖에는 이미 세팅됐다고 알리고 이 층을 끝낸다.
+   2. `omc setup`이 바꾸는 것을 알린다.
+      - `~/.claude/settings.json`의 `hooks`와 `statusLine`. 다른 도구가 설정한 `statusLine`은 바꾸지 않는다. 예전 OMC 훅 스크립트는 지운다.
+      - `~/.claude/hud/`, `~/.claude/.omc-config.json`, `~/.claude/.omc-version.json`, `~/.claude/CLAUDE.md`(아래에서 묻는다)
+      - `~/.omc/template-version.json`. `OMC_STATE_DIR`이 설정돼 있으면 그 아래에 생긴다.
+      - Claude Code에 MCP 서버 설정이 있으면 `~/.omc/mcp-registry.json`, `~/.claude.json`, `~/.codex/config.toml`도 바뀔 수 있다. 이전 setup에서 ⑨ codegraph를 연결했다면 해당한다.
+      - 플러그인 캐시가 불완전하면 CLI 패키지의 파일로 채운다.
+      - user 범위 플러그인이 켜져 있으므로 스킬과 에이전트는 `~/.claude`에 복사하지 않는다.
+
+      그다음 `세팅 (Recommended)` / `세팅 안 함`을 묻는다. `세팅 안 함`이면 이 층을 끝내고, 마무리에서 `/oh-my-claudecode:omc-setup` 안내를 한다.
+   3. `~/.claude/CLAUDE.md` 처리 방식을 정한다. 파일이 없으면 묻지 않고 OMC 지침으로 새로 만든다. 파일이 있으면 첫 몇 줄을 보여 주고 아래 중 고르게 한다. 이미 `<!-- OMC:START -->` 블록이 있으면 첫 선택지는 그 블록만 갱신한다고 알린다.
+      - `OMC 지침 넣기 (Recommended)`: OMC 지침 블록이 파일 맨 위에 들어가고, 기존 내용은 `<!-- User customizations -->` 줄 아래로 옮겨진다. 바꾸기 전에 `~/.claude/CLAUDE.md.backup.<시각>.<난수>` 백업이 생긴다. 예전 보존 모드가 남긴 `~/.claude/CLAUDE-omc.md`가 있으면 백업한 뒤 지운다.
+      - `CLAUDE.md 건드리지 않기`: `~/.claude/.omc-config.json`에 `"claudeMdEnabled": false`를 넣는다. 다른 키는 건드리지 않고, 파일이 없으면 이 키 하나만 담아 만든다. OMC 지침 없이 에이전트와 스킬만 쓰게 되며, 되돌리려면 이 키를 지우고 `omc setup`을 다시 실행한다.
+      - `보존 모드`: 기존 내용은 그대로 두고 OMC 지침을 `~/.claude/CLAUDE-omc.md`에 따로 둔다. CLI로는 고를 수 없으므로 "플러그인으로 세팅"과 같이 안내하고 이 층을 끝낸다. OMC 설명에 따르면 이 지침은 `omc`로 실행할 때 적용된다. 다만 기존 파일 끝에 `@CLAUDE-omc.md` 가져오기 줄이 붙으므로 `claude`에서도 읽힐 수 있다(확인하지 않음).
+   4. `cd "$HOME" && env -u CLAUDE_PLUGIN_ROOT -u OMC_PLUGIN_ROOT omc setup`을 실행한다.
+      - 홈에서 실행하는 이유: `omc setup`은 실행 위치의 저장소에 `.omc/template-version.json`을 남긴다. 대상 프로젝트에 파일이 생기지 않게 한다.
+      - 두 환경 변수를 지우는 이유: `omc setup`은 이 값을 OMC 플러그인 위치로 받아들인다. 다른 플러그인의 경로가 들어 있으면 그 캐시에 OMC 파일을 복사할 수 있다.
+      - 출력의 `Backed up existing CLAUDE.md to …` 줄에서 백업 경로를 기록한다. 실패하면 출력을 그대로 보고하고 이 층을 끝낸다.
+   5. `~/.claude/.omc-version.json`이 생겼는지 확인한다. HUD, 팀 기본값 같은 선택 사항은 `/oh-my-claudecode:omc-setup`에서 대화로 정한다고 알린다.
 
 ### ⑦ fluent-korean 출력 스타일
 
@@ -187,8 +223,7 @@ fluent-korean은 Claude가 조사·어미를 빠뜨리지 않고 의미가 분�
    - `fluent-korean:fluent-korean-not-coding`이면 다음 층으로 간다.
    - 없거나 다른 값이면 현재 값을 보여 주고 `not-coding으로 설정 (Recommended)` / `그대로 두기`를 묻는다. 다른 값이 있었다면, 바꾸면 모든 프로젝트의 기본 응답 스타일이 바뀐다고 알린다.
 3. **프로젝트 층**: 개발 프로젝트인지 정한다.
-   - ⑥ 프로젝트 층에서 사용자가 개발 프로젝트 여부에 답했거나 `세팅`을 골랐으면 그 결과를 쓴다. codegraph 인덱스가 이미 있고 노드 수(`nodeCount`)가 0보다 컸던 경우도 개발 프로젝트로 본다. 같은 질문을 두 번 하지 않기 위해서다. 자동 감지만 하고 사용자가 `세팅 안 함`을 고른 경우는 확인받은 것이 아니므로 다음 줄을 따른다.
-   - 그렇지 않으면 ⑥ 프로젝트 층의 기준(매니페스트·소스 파일)으로 감지한 근거를 보여 주고 `개발 프로젝트다` / `개발 프로젝트가 아니다`를 묻는다. 감지되면 `개발 프로젝트다 (Recommended)`를 첫 선택지로 두고, 감지되지 않으면 권장안 없이 묻는다.
+   - "개발 프로젝트 판정"의 감지 기준으로 감지한 근거를 보여 주고 `개발 프로젝트다` / `개발 프로젝트가 아니다`를 묻는다. 감지되면 `개발 프로젝트다 (Recommended)`를 첫 선택지로 두고, 감지되지 않으면 권장안 없이 묻는다. 이 답에 따라 ⑨ codegraph 인덱싱을 권장할지도 정해진다고 질문에 함께 알린다.
    - 개발 프로젝트가 아니면 프로젝트 설정을 바꾸지 않는다. 전역 값이 적용된다.
    - 개발 프로젝트이면 `.claude/settings.local.json`, `.claude/settings.json` 순으로 처음 나오는 `outputStyle`을 본다. 이 값이 이 프로젝트에 실제로 적용된다. 이미 `fluent-korean:fluent-korean`이면 어느 파일인지 알리고 이 층을 끝낸다.
    - 아니면 두 파일의 현재 `outputStyle`을 보여 주고 `fluent-korean:fluent-korean`을 어디에 넣을지 묻는다.
@@ -300,69 +335,49 @@ claude-obsidian(MIT 라이선스)은 Obsidian 볼트를 출처가 남는 위키�
    4. `T/rules/obsidian-vault.md`의 `<프로젝트>`를 모두 이름으로 바꿔 `.claude/rules/obsidian-vault.md`로 설치한다. 첫 줄 표식은 지우지 않는다. `doctor`가 이 표식을 읽는다. 파일이 이미 있으면 이름을 바꾼 템플릿과 비교해 "충돌 처리"를 따른다.
    5. `git rev-parse --git-path info/exclude`로 얻은 파일에 `/.claude/rules/obsidian-vault.md` 줄이 없으면 추가한다. 앞의 `/`는 저장소 루트의 그 파일만 가리키게 한다. 파일이나 상위 `info/` 디렉터리가 없으면 만든다. `.gitignore`와 달리 이 파일은 커밋되지 않으므로, 팀 저장소에 흔적을 남기지 않고 이 기기에서만 커밋을 막는다. 추가한 뒤 `git check-ignore -q .claude/rules/obsidian-vault.md`로 확인한다. `git ls-files`에 이미 이 파일이 있으면 제외 설정이 적용되지 않는다고 알리고 직접 확인하라고 안내한다.
 
-### ⑨ oh-my-claudecode
+### ⑨ codegraph
 
-oh-my-claudecode(OMC, MIT 라이선스)는 Claude Code에 전문 에이전트, 작업 흐름 스킬(`/oh-my-claudecode:*`), 훅, 상태 표시줄(HUD)을 더하는 다중 에이전트 오케스트레이션 도구다. 세 부분으로 나뉜다.
+codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.codegraph/codegraph.db`)로 만들고, Claude가 MCP 도구로 그 그래프를 조회하게 한다. 파일을 하나씩 열어 찾는 대신 그래프에서 바로 답을 얻으므로 도구 호출·토큰·시간이 크게 줄어든다. 모두 로컬에서 동작하고 API 키가 필요 없다.
 
-- 플러그인: 세션 안에서 쓰는 스킬, 에이전트, 훅을 제공하고 플러그인 갱신으로 업데이트된다. 플러그인이 없으면 `omc setup`이 같은 것을 `~/.claude`에 직접 복사하는데, 두 방식이 섞이면 훅과 스킬이 중복된다. 그래서 이 하네스는 플러그인 방식을 기준으로 한다.
-- CLI `omc`: npm 패키지 이름은 `oh-my-claude-sisyphus`다(플러그인 이름과 다르다). 전역 세팅(`omc setup`), 진단(`omc doctor`), 갱신(`omc update`)에 쓴다.
-- 전역 세팅: `~/.claude` 아래 훅, HUD, `CLAUDE.md`의 OMC 지침을 맞춘다. 모든 프로젝트에 적용된다.
+⑧까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 → 프로젝트 층 순서로 본다. CLI 층과 연결 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 어느 층에서든 사용자가 거절하면 그 뒤 층은 건너뛰고 마무리로 간다. 연결 없이 인덱스만 만들면 Claude가 그래프를 쓰지 못하기 때문이다.
 
-OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다.
-
-⑧까지 끝낸 뒤 진행한다. 플러그인 층 → Node 층 → CLI 층 → 전역 세팅 층 순서로 본다. 모든 층이 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다.
-
-"플러그인으로 세팅"은 CLI 없이 끝내는 경로다. ⑨의 나머지를 건너뛰고, 마무리에서 Claude Code를 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`으로 전역 세팅을 하라고 안내한다. 플러그인 스킬이 CLI 없이 같은 세팅을 하기 때문이다.
-
-1. **플러그인 층**: "플러그인 층 공통 절차"를 따른다.
-   - `id` 접두어: `oh-my-claudecode@`
-   - 마켓: 이름 `omc`, 추가 명령 `claude plugin marketplace add https://github.com/Yeachan-Heo/oh-my-claudecode`
-   - 설치 명령: `claude plugin install oh-my-claudecode@omc --scope user`
-   - 없을 때 덧붙일 설명: 에이전트·스킬·훅이 모든 프로젝트의 세션에 더해지고, 훅이 프롬프트의 키워드(예: `autopilot`, `ralph`)를 감지해 작업 방식을 바꿀 수 있다. Node.js 20 이상이 필요하며 다음 층에서 확인한다. 새로 설치한 플러그인은 Claude Code를 다시 시작해야 쓸 수 있다.
-   - project·local 범위뿐일 때의 영향: 다른 프로젝트에서는 `/oh-my-claudecode:*` 스킬과 에이전트를 쓰지 못한다.
-   - `그대로 두기`를 고르면 CLI 층까지만 진행하고 전역 세팅 층은 건너뛴다. `omc setup`은 user 설정의 `enabledPlugins`만 보고 플러그인이 있는지 판단하므로, 전역 훅과 스킬을 따로 설치해 이 프로젝트에서 플러그인과 중복되기 때문이다.
-2. **Node 층**: `command -v node`와 `node --version`을 본다.
-   - 없거나 20보다 낮으면 플러그인 훅이 모든 세션에서 오류를 낸다고 알리고 `끄기 (Recommended)` / `켜 두기`를 묻는다. 끄면 `claude plugin disable <id>`를 실행하고, Node.js 20 이상을 설치한 뒤 `claude plugin enable <id>`로 다시 켜거나 setup을 다시 실행하라고 안내한다. 어느 쪽이든 ⑨를 멈춘다. CLI도 Node.js가 있어야 동작하기 때문이다.
-   - 26보다 높으면 OMC가 명시한 지원 범위(20~26) 밖이라고 알리고 계속한다.
-3. **CLI 층**: `command -v omc`가 있으면 `omc --version`으로 버전을 기록하고 다음 층으로 간다. 없으면 설치할 수 있는 상황인지 보고 나눈다.
-   - **npm 없음**(`command -v npm` 없음): npm이 없어 CLI를 설치할 수 없다고 알리고 "플러그인으로 세팅"으로 간다.
-   - **npm 있음**: `npm config get prefix`로 전역 설치 위치를 얻고, `<prefix>/lib/node_modules`(없으면 `<prefix>`)에 쓸 수 있는지 `test -w`로 본다.
-     - 쓸 수 있으면 `npm 전역 설치 (Recommended)` / `플러그인으로 세팅`을 묻는다. 설치 명령은 `npm i -g oh-my-claude-sisyphus@latest`이고, 질문에 함께 보여 준다.
-     - 쓸 수 없으면 `sudo`가 필요하다고 알리고 `플러그인으로 세팅 (Recommended)` / `직접 sudo로 설치`를 묻는다. `sudo`로 설치하면 root 소유 파일이 남아 이후 `omc update`에도 `sudo`가 필요해지기 때문에 권하지 않는다. `직접 sudo로 설치`를 고르면 Claude가 실행하지 않는다. Bash 도구에는 터미널이 없어 `sudo`가 비밀번호를 받지 못하기 때문이다. 사용자에게 프롬프트에 `! sudo npm i -g oh-my-claude-sisyphus@latest`를 입력하라고 안내하고, 끝났다고 하면 아래 확인으로 간다.
-   - 설치 명령이 실패하면 오류를 보고하고 "플러그인으로 세팅"으로 간다. 다른 설치 방법으로 자동으로 바꾸지 않는다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   - 설치한 뒤 `command -v omc`로 다시 확인한다. 찾지 못하면 `<prefix>/bin`이 `PATH`에 없을 수 있다고 안내하고 "플러그인으로 세팅"으로 간다.
-4. **전역 세팅 층**: CLI가 있고 플러그인 층에서 user 범위 항목을 쓰게 됐을 때만 진행한다.
-   1. 세팅 여부를 본다. `omc setup`은 `~/.claude/.omc-version.json`을, `/oh-my-claudecode:omc-setup`은 `~/.claude/.omc-config.json`의 `setupCompleted`를 남긴다. 어느 한쪽만 있을 수도 있고 둘 다 있을 수도 있다. 읽을 수 없는 JSON이면 고치지 말고 그렇다고 보고한 뒤 이 층을 끝낸다.
-      - 둘 다 없으면 다음 단계로 간다.
-      - `.omc-version.json`의 `version`이 `omc --version`과 다르면 세팅이 예전 버전이라고 알리고 `다시 세팅 (Recommended)` / `그대로 두기`를 묻는다. `다시 세팅`이면 다음 단계로 가고, 아니면 이 층을 끝낸다.
-      - 그 밖에는 이미 세팅됐다고 알리고 이 층을 끝낸다.
-   2. `omc setup`이 바꾸는 것을 알린다.
-      - `~/.claude/settings.json`의 `hooks`와 `statusLine`. 다른 도구가 설정한 `statusLine`은 바꾸지 않는다. 예전 OMC 훅 스크립트는 지운다.
-      - `~/.claude/hud/`, `~/.claude/.omc-config.json`, `~/.claude/.omc-version.json`, `~/.claude/CLAUDE.md`(아래에서 묻는다)
-      - `~/.omc/template-version.json`. `OMC_STATE_DIR`이 설정돼 있으면 그 아래에 생긴다.
-      - Claude Code에 MCP 서버 설정이 있으면 `~/.omc/mcp-registry.json`, `~/.claude.json`, `~/.codex/config.toml`도 바뀔 수 있다. ⑥에서 codegraph를 연결했다면 MCP 서버 설정이 있는 상태다.
-      - 플러그인 캐시가 불완전하면 CLI 패키지의 파일로 채운다.
-      - user 범위 플러그인이 켜져 있으므로 스킬과 에이전트는 `~/.claude`에 복사하지 않는다.
-
-      그다음 `세팅 (Recommended)` / `세팅 안 함`을 묻는다. `세팅 안 함`이면 이 층을 끝내고, 마무리에서 `/oh-my-claudecode:omc-setup` 안내를 한다.
-   3. `~/.claude/CLAUDE.md` 처리 방식을 정한다. 파일이 없으면 묻지 않고 OMC 지침으로 새로 만든다. 파일이 있으면 첫 몇 줄을 보여 주고 아래 중 고르게 한다. 이미 `<!-- OMC:START -->` 블록이 있으면 첫 선택지는 그 블록만 갱신한다고 알린다.
-      - `OMC 지침 넣기 (Recommended)`: OMC 지침 블록이 파일 맨 위에 들어가고, 기존 내용은 `<!-- User customizations -->` 줄 아래로 옮겨진다. 바꾸기 전에 `~/.claude/CLAUDE.md.backup.<시각>.<난수>` 백업이 생긴다. 예전 보존 모드가 남긴 `~/.claude/CLAUDE-omc.md`가 있으면 백업한 뒤 지운다.
-      - `CLAUDE.md 건드리지 않기`: `~/.claude/.omc-config.json`에 `"claudeMdEnabled": false`를 넣는다. 다른 키는 건드리지 않고, 파일이 없으면 이 키 하나만 담아 만든다. OMC 지침 없이 에이전트와 스킬만 쓰게 되며, 되돌리려면 이 키를 지우고 `omc setup`을 다시 실행한다.
-      - `보존 모드`: 기존 내용은 그대로 두고 OMC 지침을 `~/.claude/CLAUDE-omc.md`에 따로 둔다. CLI로는 고를 수 없으므로 "플러그인으로 세팅"과 같이 안내하고 이 층을 끝낸다. OMC 설명에 따르면 이 지침은 `omc`로 실행할 때 적용된다. 다만 기존 파일 끝에 `@CLAUDE-omc.md` 가져오기 줄이 붙으므로 `claude`에서도 읽힐 수 있다(확인하지 않음).
-   4. `cd "$HOME" && env -u CLAUDE_PLUGIN_ROOT -u OMC_PLUGIN_ROOT omc setup`을 실행한다.
-      - 홈에서 실행하는 이유: `omc setup`은 실행 위치의 저장소에 `.omc/template-version.json`을 남긴다. 대상 프로젝트에 파일이 생기지 않게 한다.
-      - 두 환경 변수를 지우는 이유: `omc setup`은 이 값을 OMC 플러그인 위치로 받아들인다. 다른 플러그인의 경로가 들어 있으면 그 캐시에 OMC 파일을 복사할 수 있다.
-      - 출력의 `Backed up existing CLAUDE.md to …` 줄에서 백업 경로를 기록한다. 실패하면 출력을 그대로 보고하고 이 층을 끝낸다.
-   5. `~/.claude/.omc-version.json`이 생겼는지 확인한다. HUD, 팀 기본값 같은 선택 사항은 `/oh-my-claudecode:omc-setup`에서 대화로 정한다고 알린다.
+1. **CLI 층**: `command -v codegraph`로 확인한다. 있으면 다음 층으로 간다.
+   - 없으면 아래를 설명한 뒤 `설치 (Recommended)` / `설치 안 함`을 묻는다.
+     - 코드베이스를 그래프로 만들어 Claude가 구조를 바로 조회하게 하는 도구다.
+     - 도구 호출이 약 88%, 토큰이 약 62%, 작업 시간이 약 53% 줄어든다.
+     - 파일이 바뀌면 그래프가 자동으로 갱신되고, 코드는 기기 밖으로 나가지 않는다.
+     - 익명 사용 통계가 기본으로 켜져 있다. `codegraph telemetry off`로 끌 수 있다.
+   - 설치하면 `command -v npm`이 있을 때 `npm i -g @colbymchenry/codegraph`를, 없을 때 `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`를 실행한다. 실행할 명령을 질문에 함께 보여 준다. 설치가 실패하면(예: npm 권한 오류) 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 ⑨를 멈추고 마무리로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
+   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 ⑨를 멈추고 마무리로 간다.
+2. **연결 층**: `claude mcp get codegraph`로 Claude Code에 연결됐는지 본다. 종료 코드가 0이면 연결된 것이므로 다음 층으로 간다(범위와 무관하게 찾는다).
+   - 없으면 아래 전역 변경을 모두 알리고 연결할지 묻는다.
+     - `~/.claude.json`: codegraph MCP 서버(user 범위)
+     - `~/.claude/settings.json`: `mcp__codegraph__*` 자동 허용 권한, 프롬프트마다 실행되는 `UserPromptSubmit` 훅(`codegraph prompt-hook`)
+     - `~/.claude/CLAUDE.md`: `<!-- CODEGRAPH_START -->` 표식으로 감싼 사용 안내 섹션. `.codegraph/`가 있는 저장소에서만 codegraph를 쓰라는 내용이다.
+     - 되돌리려면 `codegraph uninstall --target=claude --location=global --keep-cli`를 실행한다.
+   - 연결하면 `codegraph install --target=claude --location=global --yes`를 실행한다. `--location=local`은 쓰지 않는다. 프로젝트 `CLAUDE.md`에 섹션이 덧붙어 ④에서 설치한 파일이 원본과 달라지기 때문이다.
+3. **프로젝트 층**: 저장소 루트에서 `codegraph status --json`을 실행해 `initialized`가 `true`면 이미 세팅된 것이므로 건너뛴다. 명령이 실패하거나 JSON을 읽을 수 없으면 세팅되지 않은 것으로 본다.
+   - "개발 프로젝트 판정"을 따른다. ⑦ 프로젝트 층에서 사용자가 답했으면 그 답을 쓴다.
+     - 개발 프로젝트라고 답했으면 `세팅 (Recommended)` / `세팅 안 함`으로 적극 권장한다. 이 프로젝트에서 Claude가 코드를 찾을 때마다 위 이점을 얻는다는 점을 강조한다.
+     - 개발 프로젝트가 아니라고 답했으면 그 답을 알리고 `세팅 안 함 (Recommended)` / `세팅`으로 한 번 묻는다. 코드 저장소이지만 출력 스타일 때문에 그렇게 답했을 수 있기 때문이다.
+   - 답이 없으면 감지 기준으로 본다.
+     - 감지되면 근거를 보여 주고 `세팅 (Recommended)` / `세팅 안 함`으로 적극 권장한다.
+     - 감지되지 않아도 건너뛰지 않는다. 코드가 아직 없거나 감지 기준 밖일 수 있기 때문이다. "개발 프로젝트라면 세팅을 권장한다"고 설명하고 `개발 프로젝트다, 세팅한다` / `개발 프로젝트가 아니다(건너뛰기)`를 한 질문으로 묻는다.
+   - 세팅하면 저장소 루트에서 `codegraph init --yes`를 실행하고, `codegraph status --json`으로 `initialized: true`와 파일·노드 수를 확인한다.
+   - `init`은 `.codegraph/`만 만든다. 그 안의 자체 `.gitignore`가 데이터베이스를 제외하므로 루트 `.gitignore`는 건드리지 않는다.
 
 ## 마무리
 
 1. `git status --short`로 바뀐 파일을 보여 주고, 설치한 것과 건너뛴 것을 나눠 보고한다.
 2. 비밀값 검사를 보고한다. 다른 팀원도 각자 `.claude/rules/secret-scan.md`의 "gitleaks 설치"를 따라 설치해야 `.gitleaks.toml`이 적용된다고 알린다. 설치하지 않은 팀원은 커밋할 때마다 훅이 같은 안내를 보여 준다.
 3. `ARCHITECTURE.md`를 설치했다면 조감도·코드맵을 채워야 하고 맨 위 `마지막 점검` 날짜도 직접 적어야 한다고 알린다.
-4. ⑥에서 한 일을 보고한다.
-   - Claude Code를 새로 연결했다면 Claude Code를 다시 시작해야 codegraph MCP 서버가 로드된다고 알린다.
-   - 프로젝트를 세팅했다면 커밋할 파일은 `.codegraph/.gitignore` 하나뿐이고, 인덱스 데이터베이스는 공유되지 않으므로 다른 팀원도 각자 `codegraph init`을 실행해야 인덱스가 생긴다고 알린다.
+4. ⑥에서 한 일을 층별로 보고한다.
+   - 플러그인을 설치했다면 Claude Code를 다시 시작해야 스킬과 에이전트를 쓸 수 있다고 알린다.
+   - Node 층에서 플러그인을 껐다면 Node.js 20 이상을 설치한 뒤 다시 켜는 방법을 알린다. 켜 둔 채 Node.js가 부족하면 훅이 모든 세션에서 오류를 낸다고 다시 알린다.
+   - "플러그인으로 세팅"으로 끝났거나, 전역 세팅을 `세팅 안 함`으로 넘겼거나, 보존 모드를 골랐다면, 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`을 실행하라고 안내한다.
+   - 플러그인이 project·local 범위뿐이라 전역 세팅을 건너뛰었다면 그 이유를 알린다.
+   - `CLAUDE.md`에 OMC 지침을 넣었다면 기록한 백업 파일 경로를 알린다.
+   - CLI가 있으면 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 안내한다.
 5. ⑦에서 바꾼 설정 파일과 값을 보고한다. 출력 스타일은 새 세션부터 적용되고, `/output-style`로 현재 스타일을 확인할 수 있다고 알린다. 출력 스타일은 메인 대화에만 적용되고 서브에이전트에는 적용되지 않는다는 점도 알린다.
 6. ⑧에서 한 일을 층별로 보고한다.
    - 플러그인을 설치했거나 볼트 경로를 바꿨다면 Claude Code를 다시 시작해야 스킬과 환경 변수가 적용된다고 알린다.
@@ -371,11 +386,7 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
    - 볼트 경로를 정했는데 그 디렉터리가 아직 없으면(초기화를 거절했거나 실패한 경우) 그렇다고 알린다. 이 상태에서는 볼트 작업이 모두 실패하고 doctor도 `FAIL`로 보고하므로, setup을 다시 실행해 초기화해야 한다.
    - 프로젝트 규칙은 커밋되지 않으므로, 다른 기기에서 이 저장소를 받으면 setup을 다시 실행해야 한다고 알린다.
    - 저장은 자동으로 되지 않으며, 남기고 싶은 결과가 나오면 `/claude-obsidian:save`를 직접 실행한다고 안내한다.
-7. ⑨에서 한 일을 층별로 보고한다.
-   - 플러그인을 설치했다면 Claude Code를 다시 시작해야 스킬과 에이전트를 쓸 수 있다고 알린다.
-   - Node 층에서 플러그인을 껐다면 Node.js 20 이상을 설치한 뒤 다시 켜는 방법을 알린다. 켜 둔 채 Node.js가 부족하면 훅이 모든 세션에서 오류를 낸다고 다시 알린다.
-   - "플러그인으로 세팅"으로 끝났거나, 전역 세팅을 `세팅 안 함`으로 넘겼거나, 보존 모드를 골랐다면, 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`을 실행하라고 안내한다.
-   - 플러그인이 project·local 범위뿐이라 전역 세팅을 건너뛰었다면 그 이유를 알린다.
-   - `CLAUDE.md`에 OMC 지침을 넣었다면 기록한 백업 파일 경로를 알린다.
-   - CLI가 있으면 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 안내한다.
+7. ⑨에서 한 일을 보고한다.
+   - Claude Code를 새로 연결했다면 Claude Code를 다시 시작해야 codegraph MCP 서버가 로드된다고 알린다.
+   - 프로젝트를 세팅했다면 커밋할 파일은 `.codegraph/.gitignore` 하나뿐이고, 인덱스 데이터베이스는 공유되지 않으므로 다른 팀원도 각자 `codegraph init`을 실행해야 인덱스가 생긴다고 알린다.
 8. `/dev-harness:doctor`로 설치 상태를 점검할 수 있다고 안내한다.
