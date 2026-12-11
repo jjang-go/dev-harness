@@ -25,6 +25,15 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 - 다르다는 것은 팀이 의도해서 고쳤거나, 플러그인이 갱신되어 설치본이 낡았다는 뜻이다. 어느 쪽인지 단정하지 말고 둘 다 가능하다고 적는다. 원본을 받으려면 `/dev-harness:setup`을 다시 실행하면 된다(다른 파일은 덮어쓰기 전에 묻는다).
 - 채워 쓰도록 만든 파일인 `ARCHITECTURE.md`와, 팀이 규칙·예외를 더해 쓰는 `secret-files`·`.gitleaks.toml`은 비교하지 않는다. 뒤의 둘은 8번에서 핵심 설정만 본다.
 
+## 플러그인 판정
+
+9·10번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10번에 각각 적는다.
+
+1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10번 중 해당 번호의 나머지 층을 모두 건너뛴다.
+2. `enabled`가 `false`면 `WARN`(항목별 영향). 해결: `claude plugin enable <id>`.
+3. 찾은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 항목별 이유로 user 범위 설치를 권함).
+4. 그 밖에는 `OK`.
+
 ## 점검 항목
 
 ### 1. 커밋 템플릿
@@ -100,11 +109,9 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑦의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
-- 플러그인: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 다른 프로젝트에만 설치된 항목은 이 프로젝트에서 쓸 수 없으므로 세지 않는다. 여러 개가 남으면 `user` 범위를 본다. 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다.
-  1. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
-  2. `enabled`가 `false`면 `WARN`(스타일을 골라도 적용되지 않음). 해결: `claude plugin enable <id>`.
-  3. 남은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 전역 not-coding 스타일을 다른 프로젝트에도 적용하려면 user 범위로 설치).
-  4. 그 밖에는 `OK`.
+- 플러그인: `fluent-korean@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스타일을 골라도 적용되지 않음.
+  - user 범위가 필요한 이유: 전역 not-coding 스타일을 다른 프로젝트에도 적용하기 위해서다.
 - 전역: `~/.claude/settings.json`의 `outputStyle`을 본다.
   - `fluent-korean:fluent-korean-not-coding`이면 `OK`.
   - 없으면 `WARN`(fluent-korean이 적용되지 않음). 다른 값이면 값을 적어 `WARN`(사용자가 의도했을 수도 있다).
@@ -118,7 +125,9 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 선택 설치다. setup ⑧의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
 
-- 플러그인: `claude plugin list --json`에서 `id`가 `claude-obsidian@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 다른 프로젝트에만 설치된 항목은 이 프로젝트에서 쓸 수 없으므로 세지 않는다. 여러 개가 남으면 `user` 범위를 본다. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함)로 보고하고 이 항목의 나머지는 건너뛴다. `enabled`가 `false`면 `WARN`(스킬과 훅이 동작하지 않음). 해결: `claude plugin enable <id>`. 남은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 여러 프로젝트에서 같은 볼트를 쓰려면 user 범위로 설치).
+- 플러그인: `claude-obsidian@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스킬과 훅이 동작하지 않음.
+  - user 범위가 필요한 이유: 여러 프로젝트에서 같은 볼트를 쓰기 위해서다.
 - Python: `command -v python3`와 `python3 --version`을 본다. 플러그인의 훅과 CLI가 이 `python3`로 실행된다.
   - 없거나 3.11보다 낮으면 `FAIL`(플러그인 스킬과 훅이 실행되지 않음). `which -a python3` 결과를 함께 적는다. 해결: `/dev-harness:setup`을 다시 실행하면 관리 도구를 파악해 설치를 제안한다. 더 높은 버전이 이미 있으면 그 디렉터리를 셸 설정에서 `PATH` 앞쪽에 두고 Claude Code를 다시 시작한다.
   - `curl -fsSL --max-time 10 https://endoflife.date/api/python.json`에서 같은 계열(`cycle`)을 찾는다. 오늘 날짜(`date +%F`)가 `eol`을 지났으면 `WARN`(지원 종료로 보안 수정을 받지 못함), 버전이 `latest`보다 낮으면 `WARN`(보안 패치가 빠졌을 수 있음). 두 경우 모두 `eol`과 `latest`를 적는다. 조회에 실패하면 버전만 적어 `INFO`(취약 여부 확인 불가).

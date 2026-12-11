@@ -18,6 +18,16 @@ disable-model-invocation: true
 - 내용이 템플릿과 같으면 건너뛴다.
 - 내용이 다르면 파일 이름과 차이를 보여 주고 `덮어쓰기` / `건너뛰기`를 묻는다. 건너뛴 파일은 마지막 보고에 남긴다.
 
+## 플러그인 층 공통 절차
+
+⑦·⑧처럼 Claude Code 플러그인을 쓰는 단계의 플러그인 층은 아래 절차를 따른다. 각 단계에는 플러그인별 값(`id` 접두어, 마켓 이름, 설치 명령, 없을 때 덧붙일 설명, project·local 범위뿐일 때의 영향)과 그 단계에만 있는 처리만 적는다. doctor도 1번의 기준으로 플러그인을 찾는다. 기준을 여기에만 두어 단계마다 어긋나지 않게 하기 위해서다.
+
+1. **찾기**: `claude plugin list --json`에서 `id`가 단계에서 정한 접두어로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 이 목록에는 다른 프로젝트에만 설치된 항목도 나오므로, 그런 항목은 이 프로젝트에서 쓸 수 없는 것으로 본다. 여러 개가 남으면 `user` 범위를 쓴다.
+2. **없음**: 단계에서 정한 "없을 때 덧붙일 설명"과 함께 `설치 (Recommended)` / `설치 안 함`을 묻는다. 설치하면 `claude plugin marketplace list --json`에 단계에서 정한 이름의 마켓이 없을 때만 마켓 추가 명령을 실행하고, 이어서 설치 명령을 실행한다. 실행할 명령을 질문에 함께 보여 준다.
+3. **꺼짐**: 찾은 항목의 `enabled`가 `false`면 `claude plugin enable <id>`로 켤지 묻는다.
+4. **project·local 범위뿐**: 남은 항목이 project·local 범위뿐이면 다른 프로젝트에서는 이 플러그인을 쓸 수 없다고 알리고(단계에서 정한 영향을 덧붙인다) `user 범위로도 설치 (Recommended)` / `그대로 두기`를 묻는다. 설치하면 2와 같은 명령을 실행한다.
+5. **거절과 실패**: 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 그 단계(⑦ 또는 ⑧) 전체를 멈춘다. 플러그인 없이는 나머지 층이 쓸모없기 때문이다. `그대로 두기`는 거절이 아니므로 다음 층으로 간다.
+
 ## 순서
 
 ### ② 플랫폼
@@ -167,11 +177,12 @@ fluent-korean은 Claude가 조사·어미를 빠뜨리지 않고 의미가 분�
 
 ⑥까지 끝낸 뒤 진행한다. 플러그인 층 → 전역 층 → 프로젝트 층 순서로 본다. 플러그인 층과 전역 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 설정 파일을 바꿀 때는 다른 키를 건드리지 않고 `outputStyle`만 추가하거나 바꾼다. 파일이 없으면 `outputStyle` 하나만 담아 만든다. 파일이 있는데 JSON으로 읽을 수 없으면 고치거나 새로 쓰지 말고 그렇다고 보고한 뒤 그 파일은 건너뛴다. 새로 쓰면 다른 설정이 사라지기 때문이다.
 
-1. **플러그인 층**: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 이 목록에는 다른 프로젝트에만 설치된 항목도 나오므로, 그런 항목은 이 프로젝트에서 쓸 수 없는 것으로 본다. 여러 개가 남으면 `user` 범위를 쓴다.
-   - 없으면 위 설명과 함께 `설치 (Recommended)` / `설치 안 함`을 묻는다. 스타일 지침이 시스템 프롬프트에 붙어 입력 토큰이 늘어난다는 점도 알린다. 설치하면 `claude plugin marketplace list --json`에 `name`이 `fluent-korean`인 마켓이 없을 때만 `claude plugin marketplace add snflkd/fluent-korean`을 실행하고, 이어서 `claude plugin install fluent-korean@fluent-korean --scope user`를 실행한다. 실행할 명령을 질문에 함께 보여 준다.
-   - 있는데 `enabled`가 `false`면 `claude plugin enable <id>`로 켤지 묻는다.
-   - 남은 항목이 project·local 범위뿐이면, 다음 층의 전역 스타일이 다른 프로젝트에서는 경고 없이 기본 스타일로 적용된다고 알리고 `user 범위로도 설치 (Recommended)` / `그대로 두기`를 묻는다. 설치하면 위와 같은 명령을 실행한다.
-   - 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 ⑦을 멈춘다. 플러그인 없이 스타일 값만 넣으면 기본 스타일이 적용될 뿐이기 때문이다. `그대로 두기`는 거절이 아니므로 다음 층으로 간다.
+1. **플러그인 층**: "플러그인 층 공통 절차"를 따른다. 플러그인 없이 스타일 값만 넣으면 기본 스타일이 적용될 뿐이다.
+   - `id` 접두어: `fluent-korean@`
+   - 마켓: 이름 `fluent-korean`, 추가 명령 `claude plugin marketplace add snflkd/fluent-korean`
+   - 설치 명령: `claude plugin install fluent-korean@fluent-korean --scope user`
+   - 없을 때 덧붙일 설명: 위 설명과 함께, 스타일 지침이 시스템 프롬프트에 붙어 입력 토큰이 늘어난다는 점을 알린다.
+   - project·local 범위뿐일 때의 영향: 다음 층의 전역 스타일이 다른 프로젝트에서는 경고 없이 기본 스타일로 적용된다.
 2. **전역 층**: `~/.claude/settings.json`의 `outputStyle`을 읽는다.
    - `fluent-korean:fluent-korean-not-coding`이면 다음 층으로 간다.
    - 없거나 다른 값이면 현재 값을 보여 주고 `not-coding으로 설정 (Recommended)` / `그대로 두기`를 묻는다. 다른 값이 있었다면, 바꾸면 모든 프로젝트의 기본 응답 스타일이 바뀐다고 알린다.
@@ -196,15 +207,16 @@ claude-obsidian(MIT 라이선스)은 Obsidian 볼트를 출처가 남는 위키�
 
 ⑦까지 끝낸 뒤 진행한다. 플러그인 층 → Python 층 → 볼트 경로 층 → 초기화 층 → 프로젝트 층 순서로 본다. 프로젝트 층을 뺀 나머지는 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다.
 
-1. **플러그인 층**: `claude plugin list --json`에서 `id`가 `claude-obsidian@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 이 목록에는 다른 프로젝트에만 설치된 항목도 나오므로, 그런 항목은 이 프로젝트에서 쓸 수 없는 것으로 본다. 여러 개가 남으면 `user` 범위를 쓴다.
-   - 없으면 위 설명과 함께 아래를 알리고 `설치 (Recommended)` / `설치 안 함`을 묻는다.
+1. **플러그인 층**: "플러그인 층 공통 절차"를 따른다.
+   - `id` 접두어: `claude-obsidian@`
+   - 마켓: 이름 `agricidaniel-claude-obsidian`, 추가 명령 `claude plugin marketplace add AgriciDaniel/claude-obsidian`
+   - 설치 명령: `claude plugin install claude-obsidian@agricidaniel-claude-obsidian --scope user`
+   - 없을 때 덧붙일 설명: 위 설명과 함께 아래를 알린다.
      - 모든 프로젝트에서 같은 볼트를 쓰도록 user 범위(전역)로 설치한다.
      - Python 3.11 이상이 필요하다. 다음 층에서 확인한다.
      - 세션 시작 훅은 기본적으로 아무것도 출력하지 않는다. 응답이 끝날 때마다 실행되는 Stop 훅은 볼트의 트랜잭션이나 잠금에 이상이 있을 때만 경고한다. Python이 부족하면 이 훅이 매 응답 끝에 오류를 낼 수 있다.
-   - 설치하면 `claude plugin marketplace list --json`에 `name`이 `agricidaniel-claude-obsidian`인 마켓이 없을 때만 `claude plugin marketplace add AgriciDaniel/claude-obsidian`을 실행하고, 이어서 `claude plugin install claude-obsidian@agricidaniel-claude-obsidian --scope user`를 실행한다. 실행할 명령을 질문에 함께 보여 준다.
-   - 찾은 항목의 `enabled`가 `false`면 `claude plugin enable <id>`로 켤지 묻는다.
-   - 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 ⑧을 멈춘다. 플러그인 없이는 나머지 층이 쓸모없기 때문이다.
-   - 새로 설치했든 원래 있었든, 쓸 항목의 `installPath`를 기록한다(설치했다면 `claude plugin list --json`을 다시 읽는다). 초기화 층에서 쓰는 CLI는 `<installPath>/scripts/claude-obsidian.py`다. 아래에서는 이 경로를 `CORE`라고 부른다.
+   - project·local 범위뿐일 때의 영향: 볼트 경로는 기기 전역에 두므로, 다른 프로젝트에서는 같은 볼트를 쓰지 못한다.
+   - 공통 절차를 마친 뒤: 새로 설치했든 원래 있었든, 쓸 항목의 `installPath`를 기록한다. 설치했다면 `claude plugin list --json`을 다시 읽고 공통 절차 1번 기준으로 쓸 항목을 다시 고른다. user 범위로 더 설치해 항목이 늘었을 수 있기 때문이다. 초기화 층에서 쓰는 CLI는 `<installPath>/scripts/claude-obsidian.py`다. 아래에서는 이 경로를 `CORE`라고 부른다.
 2. **Python 층**: 플러그인의 훅과 CLI는 `PATH`에서 처음 찾은 `python3`로 실행된다. 이 셸의 `PATH`는 Claude Code가 훅을 실행할 때의 `PATH`와 같다고 보고 확인한다.
    1. `command -v python3`와 `python3 --version`으로 경로와 버전을 얻는다. `which -a python3`로 `PATH`에 있는 다른 `python3`도 함께 기록한다.
    2. 버전 지원 상태를 조회한다. `curl -fsSL --max-time 10 https://endoflife.date/api/python.json`의 각 항목은 `cycle`(예: `3.13`), `latest`(그 계열의 최신 패치), `eol`(지원 종료일)을 담는다. 오늘 날짜는 `date +%F`로 얻는다. 아래 순서로 판정한다.
