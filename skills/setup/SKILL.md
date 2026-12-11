@@ -167,10 +167,11 @@ fluent-korean은 Claude가 조사·어미를 빠뜨리지 않고 의미가 분�
 
 ⑥까지 끝낸 뒤 진행한다. 플러그인 층 → 전역 층 → 프로젝트 층 순서로 본다. 플러그인 층과 전역 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 설정 파일을 바꿀 때는 다른 키를 건드리지 않고 `outputStyle`만 추가하거나 바꾼다. 파일이 없으면 `outputStyle` 하나만 담아 만든다. 파일이 있는데 JSON으로 읽을 수 없으면 고치거나 새로 쓰지 말고 그렇다고 보고한 뒤 그 파일은 건너뛴다. 새로 쓰면 다른 설정이 사라지기 때문이다.
 
-1. **플러그인 층**: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하는 항목을 찾는다.
+1. **플러그인 층**: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 이 목록에는 다른 프로젝트에만 설치된 항목도 나오므로, 그런 항목은 이 프로젝트에서 쓸 수 없는 것으로 본다. 여러 개가 남으면 `user` 범위를 쓴다.
    - 없으면 위 설명과 함께 `설치 (Recommended)` / `설치 안 함`을 묻는다. 스타일 지침이 시스템 프롬프트에 붙어 입력 토큰이 늘어난다는 점도 알린다. 설치하면 `claude plugin marketplace list --json`에 `name`이 `fluent-korean`인 마켓이 없을 때만 `claude plugin marketplace add snflkd/fluent-korean`을 실행하고, 이어서 `claude plugin install fluent-korean@fluent-korean --scope user`를 실행한다. 실행할 명령을 질문에 함께 보여 준다.
    - 있는데 `enabled`가 `false`면 `claude plugin enable <id>`로 켤지 묻는다.
-   - 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 ⑦을 멈춘다. 플러그인 없이 스타일 값만 넣으면 기본 스타일이 적용될 뿐이기 때문이다.
+   - 남은 항목이 project·local 범위뿐이면, 다음 층의 전역 스타일이 다른 프로젝트에서는 경고 없이 기본 스타일로 적용된다고 알리고 `user 범위로도 설치 (Recommended)` / `그대로 두기`를 묻는다. 설치하면 위와 같은 명령을 실행한다.
+   - 설치·활성화를 거절하거나 명령이 실패하면 오류를 보고하고 ⑦을 멈춘다. 플러그인 없이 스타일 값만 넣으면 기본 스타일이 적용될 뿐이기 때문이다. `그대로 두기`는 거절이 아니므로 다음 층으로 간다.
 2. **전역 층**: `~/.claude/settings.json`의 `outputStyle`을 읽는다.
    - `fluent-korean:fluent-korean-not-coding`이면 다음 층으로 간다.
    - 없거나 다른 값이면 현재 값을 보여 주고 `not-coding으로 설정 (Recommended)` / `그대로 두기`를 묻는다. 다른 값이 있었다면, 바꾸면 모든 프로젝트의 기본 응답 스타일이 바뀐다고 알린다.

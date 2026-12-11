@@ -100,7 +100,11 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑦의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
-- 플러그인: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하는 항목을 찾는다. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함)로 보고하고 이 항목의 나머지는 건너뛴다. `enabled`가 `false`면 `WARN`(스타일을 골라도 적용되지 않음). 해결: `claude plugin enable <id>`.
+- 플러그인: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 다른 프로젝트에만 설치된 항목은 이 프로젝트에서 쓸 수 없으므로 세지 않는다. 여러 개가 남으면 `user` 범위를 본다. 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다.
+  1. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
+  2. `enabled`가 `false`면 `WARN`(스타일을 골라도 적용되지 않음). 해결: `claude plugin enable <id>`.
+  3. 남은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 전역 not-coding 스타일을 다른 프로젝트에도 적용하려면 user 범위로 설치).
+  4. 그 밖에는 `OK`.
 - 전역: `~/.claude/settings.json`의 `outputStyle`을 본다.
   - `fluent-korean:fluent-korean-not-coding`이면 `OK`.
   - 없으면 `WARN`(fluent-korean이 적용되지 않음). 다른 값이면 값을 적어 `WARN`(사용자가 의도했을 수도 있다).
