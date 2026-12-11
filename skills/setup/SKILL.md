@@ -171,7 +171,12 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
    - 26보다 높으면 OMC가 명시한 지원 범위(20~26) 밖이라고 알리고 계속한다.
 3. **CLI 층**: `command -v omc`가 있으면 `omc --version`으로 버전을 기록하고 다음 층으로 간다. 없으면 설치할 수 있는 상황인지 보고 나눈다.
    - **npm 없음**(`command -v npm` 없음): npm이 없어 CLI를 설치할 수 없다고 알리고 "플러그인으로 세팅"으로 간다.
-   - **npm 있음**: `npm config get prefix`로 전역 설치 위치를 얻고, `<prefix>/lib/node_modules`(없으면 `<prefix>`)에 쓸 수 있는지 `test -w`로 본다.
+   - **npm 있음**: 아래 명령으로 전역 설치 위치에 쓸 수 있는지 본다. 종료 코드가 0이면 쓸 수 있다. npm은 없는 폴더를 만들면서 설치하므로, 아직 없는 폴더는 건너뛰고 존재하는 가장 가까운 상위 폴더를 검사한다. 새 기기에는 `<prefix>/lib/node_modules`가 아직 없는 경우가 많아서, 그 폴더만 검사하면 쓸 수 있는 위치도 쓸 수 없다고 잘못 판정한다.
+
+     ```sh
+     d="$(npm config get prefix)/lib/node_modules"; while [ ! -e "$d" ]; do d=$(dirname "$d"); done; test -w "$d"
+     ```
+
      - 쓸 수 있으면 `npm 전역 설치 (Recommended)` / `플러그인으로 세팅`을 묻는다. 설치 명령은 `npm i -g oh-my-claude-sisyphus@latest`이고, 질문에 함께 보여 준다.
      - 쓸 수 없으면 `sudo`가 필요하다고 알리고 `플러그인으로 세팅 (Recommended)` / `직접 sudo로 설치`를 묻는다. `sudo`로 설치하면 root 소유 파일이 남아 이후 `omc update`에도 `sudo`가 필요해지기 때문에 권하지 않는다. `직접 sudo로 설치`를 고르면 Claude가 실행하지 않는다. Bash 도구에는 터미널이 없어 `sudo`가 비밀번호를 받지 못하기 때문이다. 사용자에게 프롬프트에 `! sudo npm i -g oh-my-claude-sisyphus@latest`를 입력하라고 안내하고, 끝났다고 하면 아래 확인으로 간다.
    - 설치 명령이 실패하면 오류를 보고하고 "플러그인으로 세팅"으로 간다. 다른 설치 방법으로 자동으로 바꾸지 않는다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
