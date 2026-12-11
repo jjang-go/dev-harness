@@ -1,7 +1,7 @@
 ---
 name: doctor
 description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. "하네스 점검", "하네스 진단", "harness doctor" 요청 시 사용.
-allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *)
+allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version)
 ---
 
 # dev-harness doctor
@@ -27,9 +27,9 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ## 플러그인 판정
 
-9·10번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10번에 각각 적는다.
+9·10·11번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10·11번에 각각 적는다.
 
-1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10번 중 해당 번호의 나머지 층을 모두 건너뛴다.
+1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10·11번 중 해당 번호의 나머지 층을 모두 건너뛴다.
 2. `enabled`가 `false`면 `WARN`(항목별 영향). 해결: `claude plugin enable <id>`.
 3. 찾은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 항목별 이유로 user 범위 설치를 권함).
 4. 그 밖에는 `OK`.
@@ -143,6 +143,23 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 - 프로젝트 규칙: `.claude/rules/obsidian-vault.md`가 없으면 `INFO`(이 프로젝트 노트에 태그와 허브가 붙지 않아 다른 프로젝트 노트와 섞임). 이 항목의 나머지는 건너뛴다.
   - 첫 줄이 `<!-- obsidian-vault: <이름> -->` 형태이고 `<이름>`이 영문자·숫자·`-`·`_`로만 되어 있는지 본다. 아니면 `FAIL`(표식을 지웠거나 이름이 태그로 쓸 수 없음). 표식이 유효하면 이름을 `OK`에 적고, `T/rules/obsidian-vault.md`의 `<프로젝트>`를 이 이름으로 바꾼 내용과 비교한다.
   - `git check-ignore -q .claude/rules/obsidian-vault.md`가 실패하면 `WARN`(개인 볼트 규칙이 팀 저장소에 커밋될 수 있음). 해결: `git rev-parse --git-path info/exclude`가 가리키는 파일에 `/.claude/rules/obsidian-vault.md` 줄을 추가한다. `git ls-files`에 이미 있으면 추적 중이라 제외되지 않는다고 함께 적는다.
+
+### 11. oh-my-claudecode
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑨의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. OMC 자체의 세부 점검은 OMC가 제공하는 `omc doctor`에 맡긴다. 점검 기준을 하네스에 다시 적으면 OMC가 바뀔 때 어긋나기 때문이다.
+
+- 플러그인: `oh-my-claudecode@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스킬, 에이전트, 훅이 동작하지 않음.
+  - user 범위가 필요한 이유: 모든 프로젝트에서 OMC 스킬과 에이전트를 쓰기 위해서다.
+  - 판정이 `INFO`(설치 안 함)인데 `command -v omc`가 있고 `~/.claude/.omc-version.json`도 있으면, 그 줄을 `INFO`(플러그인 없이 CLI로 세팅됨. 하네스는 플러그인 방식을 기준으로 하며, 둘을 섞으면 훅과 스킬이 중복됨)로 바꿔 적는다. 나머지 층은 그대로 건너뛴다.
+- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 20보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: Node.js 20 이상을 설치하거나 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
+- CLI: `command -v omc`가 없으면 `INFO`(플러그인만 사용. `omc doctor`·`omc update`를 쓸 수 없음). 있으면 `omc --version`의 버전을 `OK`에 적는다.
+- 전역 세팅: 아래 순서로 처음 해당하는 판정 하나만 적는다.
+  1. `~/.claude/.omc-config.json`을 JSON으로 읽을 수 없으면 `WARN`(OMC가 설정을 읽지 못함).
+  2. `~/.claude/.omc-version.json`과 `.omc-config.json`의 `setupCompleted`가 둘 다 없으면 `WARN`(OMC 훅과 지침이 세팅되지 않음). 해결: Claude Code 안에서 `/oh-my-claudecode:omc-setup`을 실행하거나 `/dev-harness:setup`을 다시 실행한다.
+  3. `.omc-version.json`의 `version`이 `omc --version`과 다르면 `WARN`(세팅이 예전 버전). 해결: `omc setup`을 다시 실행한다.
+  4. 그 밖에는 `OK`.
+- CLI가 있으면 합계 바로 앞에 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 한 줄 안내한다. 판정이나 합계에는 넣지 않는다.
 
 ## 보고 형식
 
