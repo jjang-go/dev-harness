@@ -39,7 +39,7 @@
 | 코딩 지침 | `CLAUDE.md` |
 | 아키텍처 문서 (선택) | `ARCHITECTURE.md`, `.claude/rules/architecture-doc.md` |
 | 서드파티 고지 (선택) | `THIRD_PARTY_NOTICES.md` |
-| oh-my-claudecode (선택, 묻고 설치) | 플러그인과 전역 세팅(훅, HUD, `~/.claude/CLAUDE.md`의 OMC 지침)은 기기 전역 `~/.claude/`. 전역 세팅은 MCP 설정이 있으면 `~/.claude.json`, `~/.codex/config.toml`, `~/.omc/`도 바꿀 수 있다. Node.js 20 이상이 필요하며, 없으면 macOS·Linux에서는 쓰고 있는 관리 도구(없으면 nvm을 먼저 설치)로 설치를 묻고 진행한다. CLI `omc`는 npm으로 전역 설치할 수 있을 때 설치하고(`sudo`가 필요하면 사용자가 직접 실행), 아니면 플러그인 스킬로 세팅하도록 안내한다. 기존 `CLAUDE.md` 처리 방식은 묻고 정한다. |
+| oh-my-claudecode (선택, 묻고 설치) | 플러그인과 전역 세팅(훅, HUD, `~/.claude/CLAUDE.md`의 OMC 지침)은 기기 전역 `~/.claude/`. 전역 세팅은 MCP 설정이 있으면 `~/.claude.json`, `~/.codex/config.toml`, `~/.omc/`도 바꿀 수 있다. Node.js 20 이상이 필요하며, 없으면 macOS·Linux에서는 쓰고 있는 관리 도구(없으면 nvm을 먼저 설치)로 설치를 묻고 진행한다. CLI `omc`는 npm으로 전역 설치할 수 있을 때 설치하고(`sudo`가 필요하면 사용자가 직접 실행), 아니면 플러그인 스킬로 세팅하도록 안내한다. 기존 `CLAUDE.md` 처리 방식은 묻고 정한다. OMC가 프로젝트에 남기는 실행 상태(`.omc/`, `.omc/skills/` 제외)는 git 전역 제외 파일이나 프로젝트 `.gitignore` 중 고른 곳에서 커밋 제외한다. |
 | fluent-korean 출력 스타일 (선택, 묻고 설정) | 플러그인·전역 스타일(`fluent-korean-not-coding`)은 기기 전역 `~/.claude/settings.json`, 개발 프로젝트의 코딩용 `fluent-korean`은 `.claude/settings.local.json` 또는 `.claude/settings.json` |
 | claude-obsidian 지식 볼트 (선택, 묻고 설치) | 플러그인과 볼트 경로(`env.CLAUDE_OBSIDIAN_VAULT`)는 기기 전역 `~/.claude/settings.json`. 볼트 초기화, Python 3.11 이상 설치도 묻고 진행한다. Python 관리 도구가 없으면 uv를 먼저 설치한다. native Windows에서는 플러그인이 볼트 쓰기를 지원하지 않으므로 이 단계를 건너뛰고 WSL을 안내한다. 프로젝트 노트를 구분하는 규칙은 `.claude/rules/obsidian-vault.md`에 두고 `.git/info/exclude`로 커밋에서 뺀다. |
 | codegraph 코드 그래프 (선택, 묻고 설치) | CLI·Claude Code 연결은 기기 전역, 인덱스는 `.codegraph/` |
