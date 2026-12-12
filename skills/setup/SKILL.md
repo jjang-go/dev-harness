@@ -37,6 +37,16 @@ disable-model-invocation: true
   - `git ls-files`에 소스 파일(`.ts`, `.js`, `.py`, `.go`, `.rs`, `.java`, `.kt`, `.cs`, `.php`, `.rb`, `.swift`, `.c`, `.cpp`, `.scala`, `.dart`, `.vue`, `.svelte` 등)이 있다.
   - `codegraph status --json`의 `initialized`가 `true`이고 `nodeCount`가 0보다 크다. codegraph가 없거나 명령이 실패하면 이 항목은 해당 없음으로 본다.
 
+## 실행 환경 판정
+
+setup의 명령은 모두 bash 문법이다. 시작하기 전에 실행 환경을 한 번 정하고, 단계마다 이 결과를 쓴다.
+
+- Bash 도구가 없으면 시작하지 않는다. native Windows에서 Git for Windows(Git Bash)가 없으면 Claude Code는 PowerShell 도구만 쓰기 때문이다. Git for Windows를 설치한 뒤 Claude Code를 다시 시작하거나, WSL 안에서 setup을 실행하라고 안내하고 멈춘다.
+- `uname -s`로 환경을 정한다. `Darwin`이면 macOS, `Linux`면 Linux(WSL 포함), `MINGW`·`MSYS`·`CYGWIN`으로 시작하면 native Windows다.
+- native Windows에서는 아래처럼 진행한다. 이 환경은 Docker로 시험할 수 없어서, 확인하지 않은 설치 명령을 실행하지 않기 위해서다.
+  - ⑧ claude-obsidian은 통째로 건너뛴다. 이 플러그인은 native Windows에서 볼트에 쓰는 작업(`init`·`adopt` 등)을 `UNSUPPORTED_PLATFORM`으로 거부한다. 또 훅이 셸 없이 `python3` 실행 파일을 찾는데, python.org 설치 파일은 `python3.exe`를 만들지 않아 훅이 오류 없이 동작하지 않는다. WSL 안에서 setup을 다시 실행하면 쓸 수 있다고 안내한다.
+  - Node.js는 자동으로 설치하지 않는다. ⑥ Node 층에서 nodejs.org의 Windows 설치 파일(`.msi`)을 안내한다.
+
 ## 순서
 
 ### ② 플랫폼
@@ -167,7 +177,28 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
    - project·local 범위뿐일 때의 영향: 다른 프로젝트에서는 `/oh-my-claudecode:*` 스킬과 에이전트를 쓰지 못한다.
    - `그대로 두기`를 고르면 CLI 층까지만 진행하고 전역 세팅 층은 건너뛴다. `omc setup`은 user 설정의 `enabledPlugins`만 보고 플러그인이 있는지 판단하므로, 전역 훅과 스킬을 따로 설치해 이 프로젝트에서 플러그인과 중복되기 때문이다.
 2. **Node 층**: `command -v node`와 `node --version`을 본다.
-   - 없거나 20보다 낮으면 플러그인 훅이 모든 세션에서 오류를 낸다고 알리고 `끄기 (Recommended)` / `켜 두기`를 묻는다. 끄면 `claude plugin disable <id>`를 실행하고, Node.js 20 이상을 설치한 뒤 `claude plugin enable <id>`로 다시 켜거나 setup을 다시 실행하라고 안내한다. 어느 쪽이든 ⑥을 멈추고 ⑦로 간다. CLI도 Node.js가 있어야 동작하기 때문이다.
+   - 없거나 20보다 낮으면 플러그인 훅이 모든 세션에서 오류를 낸다고 알리고, macOS·Linux에서는 아래 순서로 설치를 제안한다. native Windows에서는 nodejs.org의 Windows 설치 파일(`.msi`)로 지원 중인 LTS를 설치하라고 안내하고 아래 `끄기`/`켜 두기` 질문으로 간다.
+     1. 설치할 계열을 정한다. `curl -fsSL --max-time 10 https://nodejs.org/dist/index.json`의 각 항목은 `version`(예: `v24.24.0`)과 `lts`(LTS가 아니면 `false`)를 담는다. `lts`가 `false`가 아니고 주 버전이 OMC 지원 범위(20~26) 안인 항목 중 가장 높은 주 버전을 고른다. 조회에 실패하면 버전을 정할 수 없으므로 설치를 제안하지 않고, 지원 범위 안의 LTS를 설치하라고 안내한 뒤 `끄기`/`켜 두기` 질문으로 간다.
+     2. 관리 도구를 고른다. `command -v node`의 경로에 `.nvm/`, `fnm`, `mise/`, `.asdf/`, `.volta/`가 있으면 그 도구가 지금 Node를 관리하므로 그 도구를 쓴다. 이미 쓰는 도구로 바꿔야 PATH와 설정이 서로 충돌하지 않기 때문이다. 그렇지 않으면 설치된 도구를 nvm(`[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]`. 셸 함수라 `command -v`로는 찾지 못한다), fnm, mise, asdf, Volta 순서로 고른다. 시스템 패키지(`/usr/bin/node`)는 고치지 않는다.
+
+        | 도구 | 명령 |
+        | --- | --- |
+        | nvm | `. "${NVM_DIR:-$HOME/.nvm}/nvm.sh" && nvm install <계열> && nvm alias default <계열>` |
+        | fnm | `fnm install <계열> && fnm default <계열>` |
+        | mise | `mise use -g node@<계열>` |
+        | asdf | `asdf plugin list`에 `nodejs`가 없으면 먼저 `asdf plugin add nodejs`. 이어서 `asdf install nodejs latest:<계열>`, 0.16 이상이면 `asdf set -u nodejs latest:<계열>`, 그 미만이면 `asdf global nodejs latest:<계열>` |
+        | Volta | `volta install node@<계열>` |
+
+     3. 어느 도구도 없으면 nvm을 먼저 설치한다. nvm은 사용자 홈(`~/.nvm`)에 설치되므로 `sudo`가 필요 없고, 전역 npm 패키지도 그 안에 설치되어 CLI 층의 권한 문제가 생기지 않는다. 설치 스크립트가 `~/.bashrc`나 `~/.zshrc`에 nvm을 불러오는 줄을 직접 추가한다. 설치한 뒤 위 표의 nvm 명령을 실행한다.
+
+        ```sh
+        V=$(curl -fsSL https://api.github.com/repos/nvm-sh/nvm/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')
+        [ -n "$V" ] && curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$V/install.sh" | bash
+        ```
+
+     4. 현재 경로·버전, 설치할 계열과 고른 이유, 관리 도구와 고른 이유, 실행할 명령, 바뀌는 셸 설정 파일을 보여 주고 `설치 (Recommended)` / `설치 안 함`을 묻는다. 기기의 기본 Node가 바뀌어 다른 프로젝트에도 영향이 간다는 점도 알린다. 설치가 실패하면 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 `끄기`/`켜 두기` 질문으로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
+     5. 설치한 뒤 새 셸에서 확인한다. `basename "$SHELL"`이 `zsh`면 `zsh -i -c 'command -v node; node --version'`, 그 밖에는 `bash -i -c`로 실행한다. 지금 셸의 `PATH`는 바뀌지 않으므로 새 셸에서 봐야 한다. 20 이상이 나오면 그 `node`가 있는 디렉터리를 `NODE_DIR`로 기록하고, 이번 setup에서 `node`·`npm`·`omc`·`codegraph`를 실행하는 명령 앞에는 `PATH="<NODE_DIR>:$PATH"`를 붙인다. 그래도 20보다 낮거나 찾지 못하면 결과를 보여 주고 `끄기`/`켜 두기` 질문으로 간다.
+   - `설치 안 함`을 고르거나 설치하지 못했으면 `끄기 (Recommended)` / `켜 두기`를 묻는다. 끄면 `claude plugin disable <id>`를 실행하고, Node.js 20 이상을 설치한 뒤 `claude plugin enable <id>`로 다시 켜거나 setup을 다시 실행하라고 안내한다. 어느 쪽이든 ⑥을 멈추고 ⑦로 간다. CLI도 Node.js가 있어야 동작하기 때문이다.
    - 26보다 높으면 OMC가 명시한 지원 범위(20~26) 밖이라고 알리고 계속한다.
 3. **CLI 층**: `command -v omc`가 있으면 `omc --version`으로 버전을 기록하고 다음 층으로 간다. 없으면 설치할 수 있는 상황인지 보고 나눈다.
    - **npm 없음**(`command -v npm` 없음): npm이 없어 CLI를 설치할 수 없다고 알리고 "플러그인으로 세팅"으로 간다.
@@ -240,7 +271,7 @@ claude-obsidian(MIT 라이선스)은 Obsidian 볼트를 출처가 남는 위키�
 
 여러 프로젝트가 볼트 하나를 함께 쓰는 구성을 권장한다. 그래서 플러그인과 볼트 경로는 기기 전역에 두고, 프로젝트는 태그와 허브 페이지로 구분한다.
 
-⑦까지 끝낸 뒤 진행한다. 플러그인 층 → Python 층 → 볼트 경로 층 → 초기화 층 → 프로젝트 층 순서로 본다. 프로젝트 층을 뺀 나머지는 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다.
+⑦까지 끝낸 뒤 진행한다. "실행 환경 판정"이 native Windows이면 ⑧ 전체를 건너뛰고 ⑨로 간다. 플러그인 층 → Python 층 → 볼트 경로 층 → 초기화 층 → 프로젝트 층 순서로 본다. 프로젝트 층을 뺀 나머지는 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다.
 
 1. **플러그인 층**: "플러그인 층 공통 절차"를 따른다.
    - `id` 접두어: `claude-obsidian@`
@@ -289,9 +320,9 @@ claude-obsidian(MIT 라이선스)은 Obsidian 볼트를 출처가 남는 위키�
       | uv | `uv python install <버전> --default` (`~/.local/bin`에 `python3`를 만든다). `uv python install --help`에 `--default`가 없는 오래된 uv면 `uv self update`(Homebrew 설치는 `brew upgrade uv`)를 먼저 제안한다. |
       | Homebrew | 그 계열이 이미 설치돼 있으면 `brew upgrade python@<계열>`, 아니면 `brew install python@<계열>`. 버전을 패치 단위로 고를 수 없어 Homebrew에 반영된 최신 패치가 설치되므로, 설치 뒤에도 패치 누락이 남을 수 있다. 또 기본 계열이 아니면 `python3` 이름을 연결하지 않으므로, 설치 뒤 `python3`가 바뀌지 않으면 7번 안내를 따른다. |
 
-      어느 도구도 없으면 설치하지 않고 python.org 설치 파일이나 위 도구 중 하나를 쓰라고 안내한 뒤 넘어간다.
+      어느 도구도 없으면 uv를 먼저 설치한다. uv는 사용자 홈(`~/.local/bin`)에 설치되므로 `sudo`가 필요 없다. 설치 명령은 `curl -LsSf https://astral.sh/uv/install.sh | sh`이고, 설치 스크립트가 셸 설정 파일(`~/.bashrc`, `~/.zshrc`, `~/.profile` 등)에 `~/.local/bin`을 `PATH`에 넣는 줄을 직접 추가한다. 설치한 뒤 위 표의 uv 명령을 `~/.local/bin/uv`로 실행한다. 6번에서 물을 때 uv 설치 명령과 바뀌는 셸 설정 파일도 함께 보여 준다.
    6. 현재 경로·버전, 판정과 근거(지원 종료일, 최신 패치), 설치할 버전과 고른 이유, 관리 도구와 고른 이유, 실행할 명령을 보여 주고 묻는다. 기기 전역의 기본 Python이 바뀌어 다른 프로젝트에도 영향이 간다는 점도 알린다. 부족이면 `설치 (Recommended)` / `설치 안 함`, 지원 종료·패치 누락이면 `업데이트 (Recommended)` / `그대로 두기`로 묻는다. 설치가 실패하면 다른 도구로 자동으로 바꾸지 말고 오류를 보고한다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   7. 설치한 뒤 `command -v python3`와 `python3 --version`을 다시 본다. 정상이면 그 경로를 `PY`로 기록한다. 버전이 그대로면 설치한 Python의 경로를 찾아 `PY`로 기록하고(예: uv는 `~/.local/bin/python3`, Homebrew는 `/opt/homebrew/bin/python3.<계열>`) 원인을 찾는다.
+   7. 설치한 뒤 `command -v python3`와 `python3 --version`을 다시 본다. 정상이면 그 경로를 `PY`로 기록한다. 버전이 그대로면 먼저 새 셸에서 다시 본다(`zsh`면 `zsh -i -c 'command -v python3; python3 --version'`, 그 밖에는 `bash -i -c`). 설치 스크립트나 관리 도구가 셸 설정 파일을 바꿨다면 새 셸에서만 반영되기 때문이다. 새 셸에서 정상이면 그 경로를 `PY`로 기록하고 PATH 수정은 하지 않는다. 새 셸에서도 그대로면 설치한 Python의 경로를 찾아 `PY`로 기록하고(예: uv는 `~/.local/bin/python3`, Homebrew는 `/opt/homebrew/bin/python3.<계열>`) 원인을 찾는다.
       - 저장소에 `.python-version`이나 `.tool-versions`가 있으면 그 파일이 전역 설정을 가린다. 파일 내용을 보여 주고, 이 프로젝트의 Python 버전이 정해져 있다는 뜻이므로 사용자가 직접 판단하게 한다.
       - 그렇지 않으면 아래 PATH 수정을 제안한다.
    8. **PATH 수정**: 3번이나 7번에서 정상인 Python이 `PATH` 뒤쪽에 있거나 `PATH`에 없을 때 실행한다.
@@ -373,6 +404,7 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
 3. `ARCHITECTURE.md`를 설치했다면 조감도·코드맵을 채워야 하고 맨 위 `마지막 점검` 날짜도 직접 적어야 한다고 알린다.
 4. ⑥에서 한 일을 층별로 보고한다.
    - 플러그인을 설치했다면 Claude Code를 다시 시작해야 스킬과 에이전트를 쓸 수 있다고 알린다.
+   - Node 층에서 Node.js를 설치했다면 바뀐 셸 설정 파일을 알리고, 새 터미널에서 Claude Code를 다시 시작해야 훅이 새 Node.js로 실행된다고 알린다.
    - Node 층에서 플러그인을 껐다면 Node.js 20 이상을 설치한 뒤 다시 켜는 방법을 알린다. 켜 둔 채 Node.js가 부족하면 훅이 모든 세션에서 오류를 낸다고 다시 알린다.
    - "플러그인으로 세팅"으로 끝났거나, 전역 세팅을 `세팅 안 함`으로 넘겼거나, 보존 모드를 골랐다면, 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`을 실행하라고 안내한다.
    - 플러그인이 project·local 범위뿐이라 전역 세팅을 건너뛰었다면 그 이유를 알린다.
@@ -381,7 +413,9 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
 5. ⑦에서 바꾼 설정 파일과 값을 보고한다. 출력 스타일은 새 세션부터 적용되고, `/output-style`로 현재 스타일을 확인할 수 있다고 알린다. 출력 스타일은 메인 대화에만 적용되고 서브에이전트에는 적용되지 않는다는 점도 알린다.
 6. ⑧에서 한 일을 층별로 보고한다.
    - 플러그인을 설치했거나 볼트 경로를 바꿨다면 Claude Code를 다시 시작해야 스킬과 환경 변수가 적용된다고 알린다.
-   - Python 층에서 셸 설정에 PATH 줄을 추가했다면, 새 터미널에서 Claude Code를 다시 시작해야 훅이 새 Python으로 실행된다고 알린다.
+   - native Windows라 ⑧을 건너뛰었다면 그 이유를 알리고, WSL 안에서 setup을 다시 실행하면 쓸 수 있다고 안내한다.
+   - Python 층에서 uv를 설치했다면 uv 설치 스크립트가 바꾼 셸 설정 파일을 알린다.
+   - Python 층에서 셸 설정에 PATH 줄을 추가했거나 uv를 설치했다면, 새 터미널에서 Claude Code를 다시 시작해야 훅이 새 Python으로 실행된다고 알린다.
    - Python이 부족한 상태로 남았다면 플러그인이 동작하지 않는다는 점을 다시 알린다. 플러그인을 껐다면 다시 켜는 방법도 알린다.
    - 볼트 경로를 정했는데 그 디렉터리가 아직 없으면(초기화를 거절했거나 실패한 경우) 그렇다고 알린다. 이 상태에서는 볼트 작업이 모두 실패하고 doctor도 `FAIL`로 보고하므로, setup을 다시 실행해 초기화해야 한다.
    - 프로젝트 규칙은 커밋되지 않으므로, 다른 기기에서 이 저장소를 받으면 setup을 다시 실행해야 한다고 알린다.

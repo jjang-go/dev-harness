@@ -1,7 +1,7 @@
 ---
 name: doctor
 description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. "하네스 점검", "하네스 진단", "harness doctor" 요청 시 사용.
-allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version)
+allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version) Bash(uname -s)
 ---
 
 # dev-harness doctor
@@ -125,6 +125,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 선택 설치다. setup ⑧의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
 
+- native Windows: `uname -s`가 `MINGW`·`MSYS`·`CYGWIN`으로 시작하면 이 항목은 한 줄로 끝내고 나머지는 건너뛴다. 이 플러그인은 native Windows에서 볼트에 쓰지 못하고, 훅은 `python3.exe`가 없으면 실행되지 않기 때문이다. 플러그인이 이 프로젝트에서 켜져 있으면 `WARN`(native Windows에서는 볼트 쓰기를 지원하지 않음. 해결: WSL 안에서 쓰거나 `claude plugin disable <id>`로 끈다), 그 밖에는 `INFO`(native Windows는 지원하지 않음. WSL에서 setup을 실행하면 쓸 수 있음)로 적는다.
 - 플러그인: `claude-obsidian@` 항목을 "플러그인 판정"대로 본다.
   - 꺼져 있을 때의 영향: 스킬과 훅이 동작하지 않음.
   - user 범위가 필요한 이유: 여러 프로젝트에서 같은 볼트를 쓰기 위해서다.
@@ -152,7 +153,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 꺼져 있을 때의 영향: 스킬, 에이전트, 훅이 동작하지 않음.
   - user 범위가 필요한 이유: 모든 프로젝트에서 OMC 스킬과 에이전트를 쓰기 위해서다.
   - 판정이 `INFO`(설치 안 함)인데 `command -v omc`가 있고 `~/.claude/.omc-version.json`도 있으면, 그 줄을 `INFO`(플러그인 없이 CLI로 세팅됨. 하네스는 플러그인 방식을 기준으로 하며, 둘을 섞으면 훅과 스킬이 중복됨)로 바꿔 적는다. 나머지 층은 그대로 건너뛴다.
-- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 20보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: Node.js 20 이상을 설치하거나 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
+- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 20보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하면 macOS·Linux에서는 관리 도구를 파악해 설치를 제안한다. native Windows에서는 nodejs.org의 설치 파일로 LTS를 설치한다. 쓰지 않으려면 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
 - CLI: `command -v omc`가 없으면 `INFO`(플러그인만 사용. `omc doctor`·`omc update`를 쓸 수 없음). 있으면 `omc --version`의 버전을 `OK`에 적는다.
 - 전역 세팅: 아래 순서로 처음 해당하는 판정 하나만 적는다.
   1. `~/.claude/.omc-config.json`을 JSON으로 읽을 수 없으면 `WARN`(OMC가 설정을 읽지 못함).
