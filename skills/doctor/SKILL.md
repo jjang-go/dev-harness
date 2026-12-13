@@ -27,9 +27,9 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ## 플러그인 판정
 
-9·10·11번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10·11번에 각각 적는다.
+9·10·11·13번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10·11·13번에 각각 적는다.
 
-1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10·11번 중 해당 번호의 나머지 층을 모두 건너뛴다.
+1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10·11·13번 중 해당 번호의 나머지 층을 모두 건너뛴다.
 2. `enabled`가 `false`면 `WARN`(항목별 영향). 해결: `claude plugin enable <id>`.
 3. 찾은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 항목별 이유로 user 범위 설치를 권함).
 4. 그 밖에는 `OK`.
@@ -82,7 +82,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 7. codegraph
 
-선택 설치다. setup ⑩의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
+선택 설치다. setup ⑪의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
 
 - CLI: `command -v codegraph`가 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
 - 연결: `claude mcp get codegraph`의 종료 코드가 0이 아니면 `WARN`(Claude가 그래프를 쓰지 못함). 명령 자체를 실행할 수 없으면 `INFO`(확인 불가). 해결: `/dev-harness:setup`을 다시 실행하면 전역 변경 내용을 설명하고 연결한다.
@@ -118,7 +118,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 9. fluent-korean 출력 스타일
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑧의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑨의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
 - 플러그인: `fluent-korean@` 항목을 "플러그인 판정"대로 본다.
@@ -135,7 +135,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 10. claude-obsidian 지식 볼트
 
-선택 설치다. setup ⑨의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
+선택 설치다. setup ⑩의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
 
 - native Windows: `uname -s`가 `MINGW`·`MSYS`·`CYGWIN`으로 시작하면 이 항목은 한 줄로 끝내고 나머지는 건너뛴다. 이 플러그인은 native Windows에서 볼트에 쓰지 못하고, 훅은 `python3.exe`가 없으면 실행되지 않기 때문이다. 플러그인이 이 프로젝트에서 켜져 있으면 `WARN`(native Windows에서는 볼트 쓰기를 지원하지 않음. 해결: WSL 안에서 쓰거나 `claude plugin disable <id>`로 끈다), 그 밖에는 `INFO`(native Windows는 지원하지 않음. WSL에서 setup을 실행하면 쓸 수 있음)로 적는다.
 - 플러그인: `claude-obsidian@` 항목을 "플러그인 판정"대로 본다.
@@ -191,6 +191,14 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   5. 훅이 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(Edit·Write를 할 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
   6. 훅이 걸려 있고 위에 해당하지 않으면 `OK`.
 - 겹침: setup의 "플러그인 층 공통 절차" 1번 기준으로 `id`가 `ecc@`로 시작하는 항목이 켜져 있고 위 훅도 걸려 있으면 `WARN`(그 플러그인도 같은 훅을 실행하므로 제안이 두 번씩 나옴). 해결: 한쪽만 남긴다. 그 밖에는 줄을 만들지 않는다.
+
+### 13. harness
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑧의 플러그인 층을 한 줄로 보고하고 합계에 센다.
+
+- 플러그인: `harness@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: `/harness:*` 스킬을 쓸 수 없음.
+  - user 범위가 필요한 이유: 모든 프로젝트에서 `/harness:harness`를 쓰기 위해서다.
 
 ## 보고 형식
 
