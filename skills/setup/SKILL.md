@@ -1,6 +1,6 @@
 ---
 name: setup
-description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지, CLAUDE.md, ARCHITECTURE.md, Obsidian 지식 볼트, oh-my-claudecode)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
+description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지와 Claude 읽기 차단, CLAUDE.md, ARCHITECTURE.md, Obsidian 지식 볼트, oh-my-claudecode)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
 disable-model-invocation: true
 ---
 
@@ -90,6 +90,18 @@ setup의 명령은 모두 bash 문법이다. 시작하기 전에 실행 환경�
   5. 설치가 실패하면 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 다음으로 넘어간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
   6. 설치한 뒤 `gitleaks version`으로 다시 확인한다. 예전 버전이 계속 잡히면 `command -v gitleaks` 경로를 보여 주고 `PATH` 순서나 예전 패키지 제거를 안내한다. 공식 바이너리로 설치했는데 찾지 못하면 `~/.local/bin`을 `PATH`에 넣으라고 안내한다.
 - **`.gitignore`**: `.githooks/secret-files`의 패턴 줄(주석 제외) 중 `.gitignore`에 없는 줄을 보여 주고 추가할지 묻는다(`추가 (Recommended)` / `추가 안 함`). 비밀 파일이 애초에 스테이징되지 않게 하려는 것이다. 추가하면 `# 비밀 파일 (dev-harness)` 주석 아래에 빠진 줄만 파일 끝에 덧붙이고, `.gitignore`가 없으면 만든다. 이미 추적 중인 파일은 `.gitignore`로 빠지지 않으므로, `git ls-files`에 해당 패턴의 파일이 있으면 목록을 보여 주고 직접 확인하라고 알린다.
+- **Claude 읽기 차단**: 위 항목들은 커밋만 막는다. Claude가 비밀 파일을 읽지 못하게 하려고 같은 `secret-files`로 `.claude/settings.json`에 규칙을 넣는다. 원본은 하네스 `pre-commit`이 읽는 `secret-files` 하나다. 막는 범위와 한계, 샌드박스의 부작용과 플랫폼 요구 사항, `secret-files` 줄을 설정 항목으로 바꾸는 규칙은 모두 `T/rules/secret-scan.md`의 "Claude 읽기 차단" 절에 있다. 팀원도 같은 절을 보므로 여기에 따로 적지 않는다.
+  - 공통: 대상 설정 파일이 없으면 만든다. 있으면 다른 키와 기존 항목은 그대로 두고, 아래에서 정한 항목만 더한다. 기존 항목과는 문자열이 정확히 같을 때만 같은 항목으로 본다. JSON으로 읽을 수 없으면 고치지 않고 오류를 보고한 뒤 이 항목을 건너뛴다.
+  1. **deny 규칙**: 위 절의 "목록 맞추기" 표대로 `secret-files`의 패턴 줄을 `permissions.deny` 항목으로 바꾼다. 대상은 `.claude/settings.json`이다.
+     - 빠진 항목만 더하되 `secret-files`의 줄 순서를 지킨다. 긍정 항목은 기존 목록의 첫 `Read(!` 항목 앞에 넣고, 예외 항목은 목록 끝에 넣는다. `!` 예외는 같은 목록에서 앞에 있는 규칙에만 적용되기 때문이다.
+     - 기존 목록에서 `Read(!` 항목 뒤에 있는 긍정 `Read(` 항목은 보여 주고 첫 `Read(!` 앞으로 옮길지 묻는다. 그대로 두면 그 항목에는 예외가 적용되지 않는다.
+     - 기존 목록에 `Read(!P)`가 있는데 `secret-files`에 `!P` 줄이 없으면, 그 항목을 보여 주고 지울지 묻는다. 남겨 두면 커밋은 막히는 파일을 Claude는 읽을 수 있다.
+     - 더할 항목을 보여 주고 `추가 (Recommended)` / `추가 안 함`을 묻는다. 질문에는 커밋하면 팀 전체에 적용된다는 점과, 이 규칙만으로는 스크립트처럼 파일 이름을 드러내지 않는 읽기를 막지 못한다는 점을 함께 적는다.
+  2. **샌드박스**: 1을 마친 뒤 `.claude/settings.json`에 deny 규칙이 없거나(거절했거나 원래 없음) native Windows면 묻지 않고 건너뛴다. 샌드박스는 deny 규칙을 보완하는 층이고, native Windows는 지원하지 않기 때문이다.
+     - 묻기 전에 Linux(WSL 포함)면 `command -v bwrap`과 `command -v socat`을 확인한다. 없으면 질문에 그 사실과 위 절 "샌드박스" 표의 플랫폼 행에 있는 설치 명령을 함께 적는다. 설치는 `sudo`가 필요하므로 사용자가 직접 하게 한다.
+     - 위 절 "샌드박스" 표의 효과와 부작용을 요약해 보여 주고 `켜지 않음 (Recommended)` / `나만 켜기 (local)` / `팀 전체 켜기 (project)`를 묻는다. 간접 읽기까지 막는 대신 쓰기·네트워크가 함께 제약되어 평소 작업이 실패할 수 있으므로 끄는 쪽을 권한다. `팀 전체 켜기`는 커밋하는 순간 팀원 모두에게 같은 제약이 걸린다고 알린다.
+     - `.claude/settings.local.json`이나 `.claude/settings.json` 중 한 곳에서 이미 `sandbox.enabled`가 `true`면 묻지 않는다. 그 파일을 대상으로 "샌드박스 적용"의 2·3번만 하기로 기록한다.
+     - 이 자리에서는 답만 기록하고 설정 파일은 바꾸지 않는다. 지금 켜면 ⑥~⑨의 설치 명령(홈 디렉터리 쓰기, `curl`, `npm`)이 샌드박스에 막히기 때문이다. 실제 쓰기는 마무리 직전의 "샌드박스 적용"에서 한다.
 
 ### ① 브랜치 전략
 
@@ -416,10 +428,22 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
    - 세팅하면 저장소 루트에서 `codegraph init --yes`를 실행하고, `codegraph status --json`으로 `initialized: true`와 파일·노드 수를 확인한다.
    - `init`은 `.codegraph/`만 만든다. 그 안의 자체 `.gitignore`가 데이터베이스를 제외하므로 루트 `.gitignore`는 건드리지 않는다.
 
+### 샌드박스 적용
+
+⑤-a의 "Claude 읽기 차단"에서 샌드박스를 켜기로 했을 때만 진행한다.
+
+1. 대상은 `나만 켜기`면 `.claude/settings.local.json`, `팀 전체 켜기`면 `.claude/settings.json`이다. `.claude/settings.local.json`이면 ⑦ 프로젝트 층의 `local` 처리처럼 `git check-ignore`로 커밋에서 빠지는지 확인한다.
+2. `sandbox`에 `enabled: true`, `allowUnsandboxedCommands: false`를 넣는다. 이미 다른 값이 있으면 값을 보여 주고 바꿀지 묻는다. `failIfUnavailable`은 넣지 않는다. 커밋한 설정에 넣으면 bubblewrap이 없는 팀원은 이 저장소에서 Claude Code를 시작하지 못하기 때문이다. 대신 doctor가 점검한다.
+3. "목록 맞추기" 표대로 `sandbox.filesystem.denyRead`와 `sandbox.filesystem.allowRead`에 빠진 항목을 더한다. 이 두 목록은 순서와 무관하다. `secret-files`에 대응하는 `!P` 줄이 없는 `allowRead` 항목은 보여 주고 지울지 묻는다. deny 규칙도 샌드박스에 자동으로 더해지지만, 확인한 범위에서는 하위 디렉터리의 비밀 파일을 막지 못했으므로 따로 적는다.
+
 ## 마무리
+
+⑤-a에서 샌드박스를 켜기로 했다면 아래 보고 전에 "샌드박스 적용"을 먼저 한다. ⑨를 거절이나 실패로 끝냈어도 같다.
 
 1. `git status --short`로 바뀐 파일을 보여 주고, 설치한 것과 건너뛴 것을 나눠 보고한다.
 2. 비밀값 검사를 보고한다. 다른 팀원도 각자 `.claude/rules/secret-scan.md`의 "gitleaks 설치"를 따라 설치해야 `.gitleaks.toml`이 적용된다고 알린다. 설치하지 않은 팀원은 커밋할 때마다 훅이 같은 안내를 보여 준다.
+   - Claude 읽기 차단을 넣었다면 `.claude/settings.json`을 커밋해야 팀원에게 적용된다고 알린다. 앞으로 `secret-files`를 고치면 `.claude/rules/secret-scan.md`의 "목록 맞추기"대로 설정도 함께 고쳐야 하며, setup을 다시 실행하면 빠진 항목을 채운다고 알린다.
+   - 샌드박스를 켰다면 Claude Code를 다시 시작해야 적용된다고 알린다. 함께 같은 문서 "샌드박스" 표의 플랫폼 행을 요약해 알린다. `팀 전체 켜기`였다면 팀원에게도 해당한다고 덧붙인다.
 3. `ARCHITECTURE.md`를 설치했다면 조감도·코드맵을 채워야 하고 맨 위 `마지막 점검` 날짜도 직접 적어야 한다고 알린다.
 4. ⑥에서 한 일을 층별로 보고한다.
    - 플러그인을 설치했다면 Claude Code를 다시 시작해야 스킬과 에이전트를 쓸 수 있다고 알린다.

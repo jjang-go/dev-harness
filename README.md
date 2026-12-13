@@ -32,6 +32,7 @@
 | 커밋 메시지 템플릿 | `.gitmessage` (`git config commit.template`도 설정) |
 | git 커밋 훅 | `.githooks/commit-msg`(커밋 메시지 형식 검사), `.githooks/pre-commit`(비밀 파일·비밀값 검사). `git config core.hooksPath`도 설정 |
 | 비밀값 검사 규칙 | `.githooks/secret-files`(비밀 파일 이름), `.gitleaks.toml`(비밀값 규칙), `.claude/rules/secret-scan.md`, `.gitignore` 비밀 파일 패턴(묻고 추가). 비밀값은 gitleaks가 있으면 gitleaks로, 없으면 최소 내장 패턴으로 검사한다. |
+| Claude 비밀 파일 읽기 차단 (묻고 추가) | `.claude/settings.json`의 `permissions.deny`(`secret-files`와 같은 목록). 스크립트 같은 간접 읽기까지 막는 샌드박스는 쓰기·네트워크가 함께 제약되므로 묻고 켜며, 기본은 켜지 않는다. |
 | 커밋 메시지·README 작성 규칙 | `.claude/rules/commit-message.md`, `.claude/rules/readme-guidelines.md` |
 | PR·이슈 템플릿과 작성 규칙 | `.github/` 또는 `.gitlab/`, `.claude/rules/pr-issue-guidelines.md` |
 | 기능 명세 템플릿 | `docs/specs/TEMPLATE.md` |
