@@ -1,7 +1,7 @@
 ---
 name: doctor
 description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. "하네스 점검", "하네스 진단", "harness doctor" 요청 시 사용.
-allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version) Bash(uname -s)
+allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version) Bash(uname -s) Bash(command -v bwrap) Bash(command -v socat)
 ---
 
 # dev-harness doctor
@@ -103,6 +103,18 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 8.25보다 낮거나 버전 번호가 아닌 문구가 나오면 `FAIL`(훅이 실행 오류로 모든 커밋을 막음). `command -v gitleaks` 경로를 함께 적는다.
   - 8.25 이상이면 버전을 `OK`에 적는다.
 - `.gitignore`: `secret-files`의 패턴 줄(주석 제외) 중 `.gitignore`에 없는 줄이 있으면 `INFO`로 나열한다(선택 설치. 훅이 커밋은 막는다).
+- Claude 읽기 차단: `.claude/settings.json`의 `permissions.deny`를 `secret-files`와 맞춰 본다. 기대 항목은 `.claude/rules/secret-scan.md`의 "목록 맞추기" 표로 만들고, 문자열이 정확히 같을 때만 대응으로 본다. 해결은 모두 `/dev-harness:setup`을 다시 실행하거나 그 표대로 직접 고치는 것이다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. 파일이 없거나 `Read(` 항목이 하나도 없으면 `INFO`(설치 안 함. Claude가 비밀 파일을 읽을 수 있음)만 보고하고 나머지와 샌드박스 줄은 건너뛴다.
+  2. 기대 항목이 빠져 있으면 `WARN`으로 나열한다(그 파일은 커밋만 막히고 Claude는 읽을 수 있음). 표기만 다른 항목이 있을 수 있으므로 그렇다고 덧붙인다.
+  3. `Read(!P)` 뒤에 `secret-files`에서 온 긍정 `Read(` 항목이 하나라도 있으면 `WARN`(그 뒤 항목에는 예외가 적용되지 않음). setup을 다시 실행하면 옮길지 묻는다.
+  4. `secret-files`에 `!P` 줄이 없는 `Read(!P)`가 있으면 `WARN`(커밋은 막히는 파일을 Claude는 읽을 수 있음).
+  5. 해당 없으면 `OK`.
+- 샌드박스: 값은 `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json` 순으로 처음 나오는 값을 쓴다. `denyRead`·`allowRead`처럼 목록인 값은 범위끼리 합쳐지므로 두 프로젝트 파일의 항목을 합쳐서 본다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. `sandbox.enabled`가 `true`가 아니면 `INFO`(꺼짐. deny 규칙은 스크립트 같은 간접 읽기를 막지 못함)만 보고하고 나머지는 건너뛴다.
+  2. native Windows면 `WARN`. Linux(WSL 포함)에서 `command -v bwrap`이나 `command -v socat`이 실패하면 `WARN`. 영향과 해결은 `.claude/rules/secret-scan.md` "샌드박스" 표의 플랫폼 행을 따른다.
+  3. `sandbox.allowUnsandboxedCommands`가 `false`가 아니면 `WARN`(Claude가 샌드박스 밖에서 다시 실행해 차단을 우회할 수 있음).
+  4. "목록 맞추기" 표로 만든 `denyRead`·`allowRead` 항목이 빠져 있으면 `WARN`으로 나열한다. `secret-files`에 대응하는 `!P` 줄이 없는 `allowRead` 항목도 `WARN`(커밋은 막히는 파일을 샌드박스 안 명령이 읽을 수 있음).
+  5. 해당 없으면 `OK`.
 
 ### 9. fluent-korean 출력 스타일
 
