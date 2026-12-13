@@ -1,6 +1,7 @@
 ---
 name: doctor
-description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. "하네스 점검", "하네스 진단", "harness doctor" 요청 시 사용.
+description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. `/dev-harness:doctor`로 직접 실행한다.
+disable-model-invocation: true
 allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version) Bash(uname -s) Bash(command -v bwrap) Bash(command -v socat)
 ---
 
