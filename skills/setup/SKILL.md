@@ -504,6 +504,11 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
 
 ⑤-a에서 샌드박스를 켜기로 했다면 아래 보고 전에 "샌드박스 적용"을 먼저 한다. ⑪을 거절이나 실패로 끝냈어도 같다.
 
+보고 맨 앞에는 "다음에 할 일"을 따로 둔다. 이번 setup에서 플러그인 설치·활성화, `~/.claude/settings.json`의 훅이나 `env` 변경, MCP 연결, 셸 설정 파일 변경 중 하나라도 했다면 아래를 적는다. 등록한 훅은 이 세션에서도 바로 실행되지만, 실행 중인 Claude Code의 `PATH`는 시작할 때 정해져 새로 설치한 명령을 찾지 못하기 때문이다. 그 결과 다시 시작하기 전까지는 프롬프트나 편집마다 훅 오류가 나고, doctor도 WARN을 낸다.
+
+- 이 세션에서 다른 작업을 이어 가지 말고 Claude Code를 종료한 뒤 다시 실행한다. 다시 실행한 뒤에 `/dev-harness:doctor`로 점검한다.
+- 셸 설정 파일을 바꿨다면(`NODE_DIR`·`NPM_BIN` 줄, nvm·uv 설치) 같은 셸에서 `claude`만 다시 실행해서는 바뀐 `PATH`가 적용되지 않는다고 알린다. 새 터미널을 열거나 `exec "$SHELL" -l`로 셸을 다시 시작한 뒤 실행해야 한다.
+
 1. `git status --short`로 바뀐 파일을 보여 주고, 설치한 것과 건너뛴 것을 나눠 보고한다.
 2. 비밀값 검사를 보고한다. 다른 팀원도 각자 `.claude/rules/secret-scan.md`의 "gitleaks 설치"를 따라 설치해야 `.gitleaks.toml`이 적용된다고 알린다. 설치하지 않은 팀원은 커밋할 때마다 훅이 같은 안내를 보여 준다.
    - Claude 읽기 차단을 넣었다면 `.claude/settings.json`을 커밋해야 팀원에게 적용된다고 알린다. 앞으로 `secret-files`를 고치면 `.claude/rules/secret-scan.md`의 "목록 맞추기"대로 설정도 함께 고쳐야 하며, setup을 다시 실행하면 빠진 항목을 채운다고 알린다.
@@ -539,4 +544,4 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
    - Claude Code를 새로 연결했다면 Claude Code를 다시 시작해야 codegraph MCP 서버가 로드된다고 알린다.
    - 새로 연결했는데 이 세션의 `PATH`로는 `codegraph`를 찾지 못하면(`NODE_DIR`나 `NPM_BIN`을 붙여야 찾은 경우), 다시 시작하기 전까지는 프롬프트마다 `UserPromptSubmit hook failed` … `codegraph: not found` 오류가 보인다고 알린다. 새 터미널에서 Claude Code를 다시 시작하면 사라진다. 셸 설정 파일에 PATH 줄을 넣지 않았다면 다시 시작해도 남는다고 덧붙인다.
    - 프로젝트를 세팅했다면 커밋할 파일은 `.codegraph/.gitignore` 하나뿐이고, 인덱스 데이터베이스는 공유되지 않으므로 다른 팀원도 각자 `codegraph init`을 실행해야 인덱스가 생긴다고 알린다.
-10. `/dev-harness:doctor`로 설치 상태를 점검할 수 있다고 안내한다.
+10. `/dev-harness:doctor`로 설치 상태를 점검할 수 있다고 안내한다. "다음에 할 일"을 적었다면 다시 실행한 뒤에 점검하라고 덧붙인다.
