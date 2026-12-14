@@ -15,6 +15,22 @@ Suggests manual `/compact` at strategic points in your workflow rather than rely
 - After completing a major milestone and starting new work
 - When responses slow down or become less coherent (context pressure)
 
+## When Invoked Directly
+
+`/compact` can only be typed by the user, so when the user invokes this skill, end with something they can act on. Answer in this order, every time:
+
+1. **Verdict** — `Compact now`, `Don't compact yet`, or `Compact after <step>`. Name the row of the [Compaction Decision Guide](#compaction-decision-guide) that applies and give the reason in one or two sentences. If the work is mid-implementation, say so and stop after this step: a ready-made command would invite the costly compaction this skill exists to prevent.
+2. **Save first** — List what lives only in the conversation and would be lost (see [What Survives Compaction](#what-survives-compaction)): decisions and chosen values, the current plan, uncommitted or unpushed state, open questions. If any of it should be written to a file or memory before compacting, say where. Skip this step if nothing would be lost.
+3. **Command** — For `Compact now` or `Compact after <step>`, give one ready-to-paste command in a single code block:
+
+   ```
+   /compact <summary>
+   ```
+
+   Write the summary from step 2: what was finished, the values that were decided, the state that is not yet saved, and the next step. Keep it to what the next phase needs; it replaces the conversation, so anything left out is gone. Write it in the language the user is using.
+
+If the user is about to restart Claude Code instead of continuing, recommend `/save-session` (then `/resume-session` in the new session) in place of, or alongside, the command.
+
 ## Why Strategic Compaction?
 
 Auto-compaction triggers at arbitrary points:
