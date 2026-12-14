@@ -12,6 +12,7 @@ disable-model-invocation: true
 - 대상은 현재 작업 디렉터리의 git 저장소 루트다. 저장소가 아니면 중단하고 `git init`을 먼저 안내한다.
 - 기존 파일을 말없이 덮어쓰지 않는다. 대상 경로에 파일이 이미 있으면 아래 "충돌 처리"를 따른다.
 - 설치가 끝나도 커밋하지 않는다. 변경 목록만 보고한다.
+- 여러 단계의 질문을 한 번에 묶어 물어도 된다. 다만 각 단계와 층에서 묻도록 정한 질문을 빠뜨리지 않고, 답을 받지 않은 변경은 실행하지 않는다. 앞 단계의 결과에 따라 달라지는 질문(예: Node.js 설치 여부, 설치 경로)은 앞 단계를 실행한 뒤에 묻는다. 묶어 묻다 보면 층 하나의 질문이 빠지기 쉽기 때문이다.
 
 ## 충돌 처리
 
@@ -210,6 +211,7 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
 
      4. 현재 경로·버전, 설치할 계열과 고른 이유, 관리 도구와 고른 이유, 실행할 명령, 바뀌는 셸 설정 파일을 보여 주고 `설치 (Recommended)` / `설치 안 함`을 묻는다. 기기의 기본 Node가 바뀌어 다른 프로젝트에도 영향이 간다는 점도 알린다. 설치가 실패하면 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 `끄기`/`켜 두기` 질문으로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
      5. 설치한 뒤 새 셸에서 확인한다. `basename "$SHELL"`이 `zsh`면 `zsh -i -c 'command -v node; node --version'`, 그 밖에는 `bash -i -c`로 실행한다. 지금 셸의 `PATH`는 바뀌지 않으므로 새 셸에서 봐야 한다. 20 이상이 나오면 그 `node`가 있는 디렉터리를 `NODE_DIR`로 기록하고, 이번 setup에서 `node`·`npm`·`omc`·`codegraph`를 실행하는 명령 앞에는 `PATH="<NODE_DIR>:$PATH"`를 붙인다. 그래도 20보다 낮거나 찾지 못하면 결과를 보여 주고 `끄기`/`켜 두기` 질문으로 간다.
+        - 설치는 됐는데 `node --version`이 실행되지 않으면(예: `libatomic.so.1` 같은 공유 라이브러리가 없음) 오류를 보여 준다. 1의 기준을 만족하는 LTS 중 바로 아래 주 버전이 있으면 `<그 계열>로 다시 시도 (Recommended)` / `설치 중단`을 묻는다. 다시 시도하면 2에서 고른 도구로 그 계열을 설치하고 이 확인을 다시 한다. 아래 계열이 없거나 `설치 중단`이면 `끄기`/`켜 두기` 질문으로 간다. 실패한 계열은 관리 도구 안에 남으므로 마무리에서 지우는 방법을 알린다(nvm이면 `nvm uninstall <계열>`).
    - `설치 안 함`을 고르거나 설치하지 못했으면 `끄기 (Recommended)` / `켜 두기`를 묻는다. 끄면 `claude plugin disable <id>`를 실행하고, Node.js 20 이상을 설치한 뒤 `claude plugin enable <id>`로 다시 켜거나 setup을 다시 실행하라고 안내한다. 어느 쪽이든 ⑥을 멈추고 ⑦로 간다. CLI도 Node.js가 있어야 동작하기 때문이다.
    - 26보다 높으면 OMC가 명시한 지원 범위(20~26) 밖이라고 알리고 계속한다.
 3. **CLI 층**: `command -v omc`가 있으면 `omc --version`으로 버전을 기록하고 다음 층으로 간다. 없으면 설치할 수 있는 상황인지 보고 나눈다.
@@ -223,7 +225,9 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
      - 쓸 수 있으면 `npm 전역 설치 (Recommended)` / `플러그인으로 세팅`을 묻는다. 설치 명령은 `npm i -g oh-my-claude-sisyphus@latest`이고, 질문에 함께 보여 준다.
      - 쓸 수 없으면 `sudo`가 필요하다고 알리고 `플러그인으로 세팅 (Recommended)` / `직접 sudo로 설치`를 묻는다. `sudo`로 설치하면 root 소유 파일이 남아 이후 `omc update`에도 `sudo`가 필요해지기 때문에 권하지 않는다. `직접 sudo로 설치`를 고르면 Claude가 실행하지 않는다. Bash 도구에는 터미널이 없어 `sudo`가 비밀번호를 받지 못하기 때문이다. 사용자에게 프롬프트에 `! sudo npm i -g oh-my-claude-sisyphus@latest`를 입력하라고 안내하고, 끝났다고 하면 아래 확인으로 간다.
    - 설치 명령이 실패하면 오류를 보고하고 "플러그인으로 세팅"으로 간다. 다른 설치 방법으로 자동으로 바꾸지 않는다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   - 설치한 뒤 `command -v omc`로 다시 확인한다. 찾지 못하면 `<prefix>/bin`이 `PATH`에 없을 수 있다고 안내하고 "플러그인으로 세팅"으로 간다.
+   - 설치한 뒤 `command -v omc`로 다시 확인한다. 찾지 못하면 `"$(npm config get prefix)/bin/omc"`가 있는지 본다.
+     - 있으면 그 `bin` 폴더가 `PATH`에 없는 것이다. 그 폴더를 `NPM_BIN`으로 기록하고, 이번 setup에서 `omc`·`codegraph`를 실행하는 명령 앞에 `PATH="<NPM_BIN>:$PATH"`를 붙인다. 이어서 셸 설정 파일(`basename "$SHELL"`이 `zsh`면 `~/.zshrc`, 그 밖에는 `~/.bashrc`) 끝에 `export PATH="<NPM_BIN>:$PATH"` 줄을 넣을지 `추가 (Recommended)` / `추가 안 함`을 묻는다. 넣지 않으면 새 터미널에서도 `omc`와 npm으로 설치한 다른 명령을 찾지 못한다고 알린다.
+     - 없으면 설치가 실패한 것으로 보고 "플러그인으로 세팅"으로 간다.
 4. **전역 세팅 층**: CLI가 있고 플러그인 층에서 user 범위 항목을 쓰게 됐을 때만 진행한다.
    1. 세팅 여부를 본다. `omc setup`은 `~/.claude/.omc-version.json`을, `/oh-my-claudecode:omc-setup`은 `~/.claude/.omc-config.json`의 `setupCompleted`를 남긴다. 어느 한쪽만 있을 수도 있고 둘 다 있을 수도 있다. 읽을 수 없는 JSON이면 고치지 말고 그렇다고 보고한 뒤 이 층을 끝낸다.
       - 둘 다 없으면 다음 단계로 간다.
@@ -470,7 +474,7 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
      - 파일이 바뀌면 그래프가 자동으로 갱신되고, 코드는 기기 밖으로 나가지 않는다.
      - 익명 사용 통계가 기본으로 켜져 있다. `codegraph telemetry off`로 끌 수 있다.
    - 설치하면 `command -v npm`이 있을 때 `npm i -g @colbymchenry/codegraph`를, 없을 때 `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`를 실행한다. 실행할 명령을 질문에 함께 보여 준다. 설치가 실패하면(예: npm 권한 오류) 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 ⑪을 멈추고 마무리로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 ⑪을 멈추고 마무리로 간다.
+   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. npm으로 설치했는데 찾지 못하면 ⑥ CLI 층의 `NPM_BIN` 처리를 따른다. 이미 `NPM_BIN`을 기록했으면 셸 설정 파일은 다시 묻지 않는다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 ⑪을 멈추고 마무리로 간다.
 2. **연결 층**: `claude mcp get codegraph`로 Claude Code에 연결됐는지 본다. 종료 코드가 0이면 연결된 것이므로 다음 층으로 간다(범위와 무관하게 찾는다).
    - 없으면 아래 전역 변경을 모두 알리고 연결할지 묻는다.
      - `~/.claude.json`: codegraph MCP 서버(user 범위)
@@ -512,6 +516,7 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
    - "플러그인으로 세팅"으로 끝났거나, 전역 세팅을 `세팅 안 함`으로 넘겼거나, 보존 모드를 골랐다면, 다시 시작한 뒤 `/oh-my-claudecode:omc-setup`을 실행하라고 안내한다.
    - 플러그인이 project·local 범위뿐이라 전역 세팅을 건너뛰었다면 그 이유를 알린다.
    - `CLAUDE.md`에 OMC 지침을 넣었다면 기록한 백업 파일 경로를 알린다.
+   - CLI 층에서 `NPM_BIN`을 셸 설정 파일에 넣었다면 그 파일을 알리고, 새 터미널부터 적용된다고 알린다.
    - 커밋 제외 층에서 세 줄을 넣었다면 넣은 파일을 알린다. 전역 제외 파일이면 OMC를 쓰는 다른 팀원도 각자 넣어야 한다고 알린다.
    - CLI가 있으면 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 안내한다.
 5. ⑦에서 한 일을 보고한다.
@@ -532,5 +537,6 @@ codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.co
    - 저장은 자동으로 되지 않으며, 남기고 싶은 결과가 나오면 `/claude-obsidian:save`를 직접 실행한다고 안내한다.
 9. ⑪에서 한 일을 보고한다.
    - Claude Code를 새로 연결했다면 Claude Code를 다시 시작해야 codegraph MCP 서버가 로드된다고 알린다.
+   - 새로 연결했는데 이 세션의 `PATH`로는 `codegraph`를 찾지 못하면(`NODE_DIR`나 `NPM_BIN`을 붙여야 찾은 경우), 다시 시작하기 전까지는 프롬프트마다 `UserPromptSubmit hook failed` … `codegraph: not found` 오류가 보인다고 알린다. 새 터미널에서 Claude Code를 다시 시작하면 사라진다. 셸 설정 파일에 PATH 줄을 넣지 않았다면 다시 시작해도 남는다고 덧붙인다.
    - 프로젝트를 세팅했다면 커밋할 파일은 `.codegraph/.gitignore` 하나뿐이고, 인덱스 데이터베이스는 공유되지 않으므로 다른 팀원도 각자 `codegraph init`을 실행해야 인덱스가 생긴다고 알린다.
 10. `/dev-harness:doctor`로 설치 상태를 점검할 수 있다고 안내한다.
