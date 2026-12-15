@@ -1,7 +1,8 @@
 ---
 name: doctor
-description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. "하네스 점검", "하네스 진단", "harness doctor" 요청 시 사용.
-allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *)
+description: 현재 프로젝트에 설치된 dev-harness 상태를 점검하고 문제를 보고한다. `/dev-harness:doctor`로 직접 실행한다.
+disable-model-invocation: true
+allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git remote *) Bash(date *) Bash(ls *) Bash(command -v codegraph) Bash(claude mcp get codegraph) Bash(codegraph status --json) Bash(command -v gitleaks) Bash(gitleaks version) Bash(claude plugin list --json) Bash(git ls-files *) Bash(command -v python3) Bash(python3 --version) Bash(which -a python3) Bash(curl -fsSL --max-time 10 https://endoflife.date/api/python.json) Bash(git check-ignore *) Bash(command -v omc) Bash(omc --version) Bash(command -v node) Bash(node --version) Bash(uname -s) Bash(command -v bwrap) Bash(command -v socat)
 ---
 
 # dev-harness doctor
@@ -24,6 +25,15 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 - 설치된 파일은 모두 원본과 비교한다. 같으면 `OK`, 다르면 `WARN`으로 차이를 한두 줄로 요약한다.
 - 다르다는 것은 팀이 의도해서 고쳤거나, 플러그인이 갱신되어 설치본이 낡았다는 뜻이다. 어느 쪽인지 단정하지 말고 둘 다 가능하다고 적는다. 원본을 받으려면 `/dev-harness:setup`을 다시 실행하면 된다(다른 파일은 덮어쓰기 전에 묻는다).
 - 채워 쓰도록 만든 파일인 `ARCHITECTURE.md`와, 팀이 규칙·예외를 더해 쓰는 `secret-files`·`.gitleaks.toml`은 비교하지 않는다. 뒤의 둘은 8번에서 핵심 설정만 본다.
+
+## 플러그인 판정
+
+9·10·11·13번의 플러그인 층은 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "플러그인 층 공통 절차" 1번(찾기) 기준으로 `claude plugin list --json`의 항목을 찾는다. 기준을 여기에 따로 적지 않는다. setup과 판정이 어긋나지 않게 하기 위해서다. 찾은 결과는 아래 순서로 처음 해당하는 판정 하나만 한 줄로 보고한다. 괄호 안의 영향과 user 범위가 필요한 이유는 9·10·11·13번에 각각 적는다.
+
+1. `claude plugin list --json`을 실행할 수 없으면 `INFO`(확인 불가), 찾은 항목이 없으면 `INFO`(설치 안 함). 이때는 9·10·11·13번 중 해당 번호의 나머지 층을 모두 건너뛴다.
+2. `enabled`가 `false`면 `WARN`(항목별 영향). 해결: `claude plugin enable <id>`.
+3. 찾은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 항목별 이유로 user 범위 설치를 권함).
+4. 그 밖에는 `OK`.
 
 ## 점검 항목
 
@@ -73,7 +83,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 7. codegraph
 
-선택 설치다. setup ⑥의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
+선택 설치다. setup ⑪의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
 
 - CLI: `command -v codegraph`가 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
 - 연결: `claude mcp get codegraph`의 종료 코드가 0이 아니면 `WARN`(Claude가 그래프를 쓰지 못함). 명령 자체를 실행할 수 없으면 `INFO`(확인 불가). 해결: `/dev-harness:setup`을 다시 실행하면 전역 변경 내용을 설명하고 연결한다.
@@ -94,27 +104,44 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 8.25보다 낮거나 버전 번호가 아닌 문구가 나오면 `FAIL`(훅이 실행 오류로 모든 커밋을 막음). `command -v gitleaks` 경로를 함께 적는다.
   - 8.25 이상이면 버전을 `OK`에 적는다.
 - `.gitignore`: `secret-files`의 패턴 줄(주석 제외) 중 `.gitignore`에 없는 줄이 있으면 `INFO`로 나열한다(선택 설치. 훅이 커밋은 막는다).
+- Claude 읽기 차단: `.claude/settings.json`의 `permissions.deny`를 `secret-files`와 맞춰 본다. 기대 항목은 `.claude/rules/secret-scan.md`의 "목록 맞추기" 표로 만들고, 문자열이 정확히 같을 때만 대응으로 본다. 해결은 모두 `/dev-harness:setup`을 다시 실행하거나 그 표대로 직접 고치는 것이다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. 파일이 없거나 `Read(` 항목이 하나도 없으면 `INFO`(설치 안 함. Claude가 비밀 파일을 읽을 수 있음)만 보고하고 나머지와 샌드박스 줄은 건너뛴다.
+  2. 기대 항목이 빠져 있으면 `WARN`으로 나열한다(그 파일은 커밋만 막히고 Claude는 읽을 수 있음). 표기만 다른 항목이 있을 수 있으므로 그렇다고 덧붙인다.
+  3. `Read(!P)` 뒤에 `secret-files`에서 온 긍정 `Read(` 항목이 하나라도 있으면 `WARN`(그 뒤 항목에는 예외가 적용되지 않음). setup을 다시 실행하면 옮길지 묻는다.
+  4. `secret-files`에 `!P` 줄이 없는 `Read(!P)`가 있으면 `WARN`(커밋은 막히는 파일을 Claude는 읽을 수 있음).
+  5. 해당 없으면 `OK`.
+- 샌드박스: 값은 `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json` 순으로 처음 나오는 값을 쓴다. `denyRead`·`allowRead`처럼 목록인 값은 범위끼리 합쳐지므로 두 프로젝트 파일의 항목을 합쳐서 본다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. `sandbox.enabled`가 `true`가 아니면 `INFO`(꺼짐. deny 규칙은 스크립트 같은 간접 읽기를 막지 못함)만 보고하고 나머지는 건너뛴다.
+  2. native Windows면 `WARN`. Linux(WSL 포함)에서 `command -v bwrap`이나 `command -v socat`이 실패하면 `WARN`. 영향과 해결은 `.claude/rules/secret-scan.md` "샌드박스" 표의 플랫폼 행을 따른다.
+  3. `sandbox.allowUnsandboxedCommands`가 `false`가 아니면 `WARN`(Claude가 샌드박스 밖에서 다시 실행해 차단을 우회할 수 있음).
+  4. "목록 맞추기" 표로 만든 `denyRead`·`allowRead` 항목이 빠져 있으면 `WARN`으로 나열한다. `secret-files`에 대응하는 `!P` 줄이 없는 `allowRead` 항목도 `WARN`(커밋은 막히는 파일을 샌드박스 안 명령이 읽을 수 있음).
+  5. 해당 없으면 `OK`.
 
 ### 9. fluent-korean 출력 스타일
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑦의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑨의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
-- 플러그인: `claude plugin list --json`에서 `id`가 `fluent-korean@`으로 시작하는 항목을 찾는다. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함)로 보고하고 이 항목의 나머지는 건너뛴다. `enabled`가 `false`면 `WARN`(스타일을 골라도 적용되지 않음). 해결: `claude plugin enable <id>`.
+- 플러그인: `fluent-korean@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스타일을 골라도 적용되지 않음.
+  - user 범위가 필요한 이유: 전역 not-coding 스타일을 다른 프로젝트에도 적용하기 위해서다.
 - 전역: `~/.claude/settings.json`의 `outputStyle`을 본다.
   - `fluent-korean:fluent-korean-not-coding`이면 `OK`.
   - 없으면 `WARN`(fluent-korean이 적용되지 않음). 다른 값이면 값을 적어 `WARN`(사용자가 의도했을 수도 있다).
   - 해결: `/dev-harness:setup`을 다시 실행하거나 `"outputStyle": "fluent-korean:fluent-korean-not-coding"`을 넣는다.
-- 프로젝트: `.claude/settings.local.json`, `.claude/settings.json` 순으로 처음 나오는 `outputStyle`이 이 프로젝트에 실제로 적용되는 값이다. 없으면 전역 값이 적용된다. doctor는 묻지 않으므로 개발 프로젝트 여부는 setup ⑥ 프로젝트 층의 기준(매니페스트·소스 파일)으로 감지한다. 7번에서 codegraph 인덱스가 있고 `nodeCount`가 0보다 크면 이것도 개발 프로젝트로 본다. setup과 판정을 맞추기 위해서다.
+- 프로젝트: `.claude/settings.local.json`, `.claude/settings.json` 순으로 처음 나오는 `outputStyle`이 이 프로젝트에 실제로 적용되는 값이다. 없으면 전역 값이 적용된다. doctor는 묻지 않으므로 개발 프로젝트 여부는 setup의 "개발 프로젝트 판정" 감지 기준으로 정한다. codegraph 인덱스는 7번에서 본 결과를 쓴다. setup과 판정을 맞추기 위해서다.
   - 개발 프로젝트로 감지되고 적용 값이 `fluent-korean:fluent-korean`이면 어느 파일에서 왔는지 적어 `OK`. 아니면 `WARN`(코딩 지침이 빠진 스타일이나 기본 스타일이 적용됨. setup에서 개발 프로젝트가 아니라고 답했다면 무시해도 된다). 해결: `.claude/settings.local.json`에 `"outputStyle": "fluent-korean:fluent-korean"`을 넣는다.
   - 감지되지 않으면 적용 값을 적어 `INFO`(개발 프로젝트가 아니면 전역 값이 맞다. 코드가 감지 기준 밖에 있을 수도 있다).
 - 위 세 파일 중 `outputStyle`이 대소문자를 무시하고 `fluent-korean`을 포함하는데 두 권장 값 중 어느 것과도 정확히 같지 않으면(대소문자, `fluent-korean:` 접두어 누락 등) 그 파일이 속한 층(전역 또는 프로젝트)의 줄을 `WARN`으로 하고 이유를 덧붙인다. 줄을 따로 만들거나 따로 세지 않는다. 이름이 정확히 맞지 않으면 경고 없이 기본 스타일이 적용되기 때문이다.
 
 ### 10. claude-obsidian 지식 볼트
 
-선택 설치다. setup ⑧의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
+선택 설치다. setup ⑩의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
 
-- 플러그인: `claude plugin list --json`에서 `id`가 `claude-obsidian@`으로 시작하고, `scope`가 `user`이거나 `projectPath`가 현재 저장소 루트와 같은 항목을 찾는다. 다른 프로젝트에만 설치된 항목은 이 프로젝트에서 쓸 수 없으므로 세지 않는다. 여러 개가 남으면 `user` 범위를 본다. 명령 자체를 실행할 수 없으면 `INFO`(확인 불가), 항목이 없으면 `INFO`(설치 안 함)로 보고하고 이 항목의 나머지는 건너뛴다. `enabled`가 `false`면 `WARN`(스킬과 훅이 동작하지 않음). 해결: `claude plugin enable <id>`. 남은 항목이 project·local 범위뿐이면 `INFO`(이 프로젝트에서만 쓸 수 있음. 여러 프로젝트에서 같은 볼트를 쓰려면 user 범위로 설치).
+- native Windows: `uname -s`가 `MINGW`·`MSYS`·`CYGWIN`으로 시작하면 이 항목은 한 줄로 끝내고 나머지는 건너뛴다. 이 플러그인은 native Windows에서 볼트에 쓰지 못하고, 훅은 `python3.exe`가 없으면 실행되지 않기 때문이다. 플러그인이 이 프로젝트에서 켜져 있으면 `WARN`(native Windows에서는 볼트 쓰기를 지원하지 않음. 해결: WSL 안에서 쓰거나 `claude plugin disable <id>`로 끈다), 그 밖에는 `INFO`(native Windows는 지원하지 않음. WSL에서 setup을 실행하면 쓸 수 있음)로 적는다.
+- 플러그인: `claude-obsidian@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스킬과 훅이 동작하지 않음.
+  - user 범위가 필요한 이유: 여러 프로젝트에서 같은 볼트를 쓰기 위해서다.
 - Python: `command -v python3`와 `python3 --version`을 본다. 플러그인의 훅과 CLI가 이 `python3`로 실행된다.
   - 없거나 3.11보다 낮으면 `FAIL`(플러그인 스킬과 훅이 실행되지 않음). `which -a python3` 결과를 함께 적는다. 해결: `/dev-harness:setup`을 다시 실행하면 관리 도구를 파악해 설치를 제안한다. 더 높은 버전이 이미 있으면 그 디렉터리를 셸 설정에서 `PATH` 앞쪽에 두고 Claude Code를 다시 시작한다.
   - `curl -fsSL --max-time 10 https://endoflife.date/api/python.json`에서 같은 계열(`cycle`)을 찾는다. 오늘 날짜(`date +%F`)가 `eol`을 지났으면 `WARN`(지원 종료로 보안 수정을 받지 못함), 버전이 `latest`보다 낮으면 `WARN`(보안 패치가 빠졌을 수 있음). 두 경우 모두 `eol`과 `latest`를 적는다. 조회에 실패하면 버전만 적어 `INFO`(취약 여부 확인 불가).
@@ -130,6 +157,49 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 - 프로젝트 규칙: `.claude/rules/obsidian-vault.md`가 없으면 `INFO`(이 프로젝트 노트에 태그와 허브가 붙지 않아 다른 프로젝트 노트와 섞임). 이 항목의 나머지는 건너뛴다.
   - 첫 줄이 `<!-- obsidian-vault: <이름> -->` 형태이고 `<이름>`이 영문자·숫자·`-`·`_`로만 되어 있는지 본다. 아니면 `FAIL`(표식을 지웠거나 이름이 태그로 쓸 수 없음). 표식이 유효하면 이름을 `OK`에 적고, `T/rules/obsidian-vault.md`의 `<프로젝트>`를 이 이름으로 바꾼 내용과 비교한다.
   - `git check-ignore -q .claude/rules/obsidian-vault.md`가 실패하면 `WARN`(개인 볼트 규칙이 팀 저장소에 커밋될 수 있음). 해결: `git rev-parse --git-path info/exclude`가 가리키는 파일에 `/.claude/rules/obsidian-vault.md` 줄을 추가한다. `git ls-files`에 이미 있으면 추적 중이라 제외되지 않는다고 함께 적는다.
+
+### 11. oh-my-claudecode
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑥의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. OMC 자체의 세부 점검은 OMC가 제공하는 `omc doctor`에 맡긴다. 점검 기준을 하네스에 다시 적으면 OMC가 바뀔 때 어긋나기 때문이다.
+
+- 플러그인: `oh-my-claudecode@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: 스킬, 에이전트, 훅이 동작하지 않음.
+  - user 범위가 필요한 이유: 모든 프로젝트에서 OMC 스킬과 에이전트를 쓰기 위해서다.
+  - 판정이 `INFO`(설치 안 함)인데 `command -v omc`가 있고 `~/.claude/.omc-version.json`도 있으면, 그 줄을 `INFO`(플러그인 없이 CLI로 세팅됨. 하네스는 플러그인 방식을 기준으로 하며, 둘을 섞으면 훅과 스킬이 중복됨)로 바꿔 적는다. 나머지 층은 그대로 건너뛴다.
+- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 20보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하면 macOS·Linux에서는 관리 도구를 파악해 설치를 제안한다. native Windows에서는 nodejs.org의 설치 파일로 LTS를 설치한다. 쓰지 않으려면 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
+- CLI: `command -v omc`가 없으면 `INFO`(플러그인만 사용. `omc doctor`·`omc update`를 쓸 수 없음). 있으면 `omc --version`의 버전을 `OK`에 적는다.
+- 전역 세팅: 아래 순서로 처음 해당하는 판정 하나만 적는다.
+  1. `~/.claude/.omc-config.json`을 JSON으로 읽을 수 없으면 `WARN`(OMC가 설정을 읽지 못함).
+  2. `~/.claude/.omc-version.json`과 `.omc-config.json`의 `setupCompleted`가 둘 다 없으면 `WARN`(OMC 훅과 지침이 세팅되지 않음). 해결: Claude Code 안에서 `/oh-my-claudecode:omc-setup`을 실행하거나 `/dev-harness:setup`을 다시 실행한다.
+  3. `.omc-version.json`의 `version`이 `omc --version`과 다르면 `WARN`(세팅이 예전 버전). 해결: `omc setup`을 다시 실행한다.
+  4. 그 밖에는 `OK`.
+- 커밋 제외: 플러그인이 켜져 있을 때만 보고, 처음 해당하는 판정 하나만 적는다.
+  1. `git ls-files .omc ':!.omc/skills'`에 파일이 있으면 `WARN`(OMC 세션 상태가 커밋되어 있음). 해결: 목록을 보여 주고 `git rm -r --cached`로 추적을 끊은 뒤 아래 세 줄을 넣는다.
+  2. `git check-ignore -q .omc/state/x`가 실패하면 `INFO`(`.omc/` 실행 상태가 `git status`에 나타남). 해결: `/dev-harness:setup`을 다시 실행하거나, git 전역 제외 파일(기본 `~/.config/git/ignore`) 또는 `.gitignore`에 `.omc/*`와 `!.omc/skills/` 두 줄을 넣는다.
+  3. 그 밖에는 `OK`.
+- CLI가 있으면 합계 바로 앞에 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 한 줄 안내한다. 판정이나 합계에는 넣지 않는다.
+
+### 12. 세션 도구
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑦의 설치 표에 있는 `~/.claude/` 파일과 훅을 본다. 훅이 어느 도구에 걸리는지는 setup ⑦ 첫머리의 기준을 따른다. 아래를 한 줄씩 보고하며 각각 합계에 센다.
+
+- 파일: `save-session`, `resume-session`, `strategic-compact` 중 설치된 것을 적는다. 셋 다 없으면 `INFO`(설치 안 함)로 적고 훅 줄로 간다. 설치된 파일은 "원본 비교"대로 비교해 모두 같으면 `OK`, 다른 것이 있으면 `WARN`(원본과 다름. 사용자가 고쳤거나 설치본이 낡았을 수 있음)으로 적는다. `scripts/` 아래 파일은 한 줄로 묶어 다르거나 빠진 파일 이름만 나열한다. 예전 버전은 필요한 `lib/` 파일이 달라서, 빠진 파일이 있어도 훅이 동작할 수 있기 때문이다.
+- 훅: `~/.claude/settings.json`을 JSON으로 읽을 수 없으면 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함). 읽을 수 있으면 `Edit`와 `Write`에 각각 걸린 이 훅을 센다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. 두 도구 모두 0개인데 strategic-compact 스킬이 없으면 줄을 만들지 않는다. 스킬이 있으면 `WARN`(`/compact` 제안이 나오지 않음). 해결: `/dev-harness:setup`을 다시 실행한다.
+  2. 한 도구만 0개면 `WARN`(그 도구에서는 호출 수를 세지 않고 제안도 나오지 않음). 해결: `/dev-harness:setup`을 다시 실행한다.
+  3. 한 도구에 `command` 문자열이 서로 다른 이 훅이 두 개 이상이면 `WARN`(제안이 두 번씩 나옴). 해결: 그 도구에 걸린 항목 중 하나를 지운다. 문자열이 같은 훅은 Claude Code가 한 번만 실행하므로 해당하지 않는다.
+  4. 훅이 걸려 있는데 `~/.claude/scripts/hooks/suggest-compact.js`가 없으면 `WARN`(Edit·Write를 할 때마다 훅 실행 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하거나 훅 항목을 지운다.
+  5. 훅이 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(Edit·Write를 할 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
+  6. 훅이 걸려 있고 위에 해당하지 않으면 `OK`.
+- 겹침: setup의 "플러그인 층 공통 절차" 1번 기준으로 `id`가 `ecc@`로 시작하는 항목이 켜져 있고 위 훅도 걸려 있으면 `WARN`(그 플러그인도 같은 훅을 실행하므로 제안이 두 번씩 나옴). 해결: 한쪽만 남긴다. 그 밖에는 줄을 만들지 않는다.
+
+### 13. harness
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑧의 플러그인 층을 한 줄로 보고하고 합계에 센다.
+
+- 플러그인: `harness@` 항목을 "플러그인 판정"대로 본다.
+  - 꺼져 있을 때의 영향: `/harness:*` 스킬을 쓸 수 없음.
+  - user 범위가 필요한 이유: 모든 프로젝트에서 `/harness:harness`를 쓰기 위해서다.
 
 ## 보고 형식
 
