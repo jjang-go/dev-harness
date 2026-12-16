@@ -25,7 +25,7 @@ oh-my-claudecode 단계까지 끝낸 뒤 진행한다. 기기 전역을 바꾸�
    - 복사했다면 `suggest-compact.js`에 실행 권한을 준다.
 4. **Node.js 확인**: strategic-compact를 골랐을 때만 한다. 확인 기준은 18 이상이다.
    - native Windows면 Node.js를 확인하지 않고 훅 등록을 건너뛴다. 훅 명령의 `$HOME`이 이 환경에서 풀리는지 확인하지 않았기 때문이다. 스킬과 `scripts/`는 그대로 둔다.
-   - `command -v node`와 `node --version`을 본다. oh-my-claudecode 단계의 Node 층에서 `NODE_DIR`를 기록했다면 그 디렉터리의 `node`를 본다. 18 이상이면 다음 단계로 간다.
+   - `command -v node`와 `node --version`을 본다. oh-my-claudecode 단계의 Node 층에서 `NODE_DIR`를 기록했다면 그 디렉터리의 `node`를 본다. 18 이상이면 5번 훅 등록으로 간다.
    - 없거나 18보다 낮은데 oh-my-claudecode 단계의 Node 층에서 이미 설치를 거절했거나 설치에 실패했다면 다시 묻지 않는다. 훅 등록만 건너뛰고, Node.js를 설치한 뒤 setup을 다시 실행하면 훅을 등록한다고 마무리에서 알린다.
    - oh-my-claudecode 단계의 Node 층을 거치지 않았다면(그 단계에서 플러그인 설치를 거절한 경우 등) 그 Node 층의 설치 절차(1~5)를 따른다. 계열은 그 절차대로 고르고(지원 중인 최신 LTS), 설치 뒤 확인 기준만 20 대신 18 이상으로 읽는다. 질문에는 OMC 대신 strategic-compact 훅에 Node.js가 필요하다고 적는다. 그 Node 층의 `끄기`/`켜 두기` 질문은 OMC 플러그인에 대한 것이므로 하지 않는다. 설치하지 않았거나 설치하지 못했으면 바로 위 항목처럼 훅 등록만 건너뛴다. 훅이 등록된 채 `node`가 없으면 Edit·Write를 할 때마다 훅 오류가 나기 때문이다.
 5. **훅 등록**: `~/.claude/settings.json`을 읽는다. JSON으로 읽을 수 없으면 고치지 말고 그렇다고 보고한 뒤 등록을 건너뛴다.
