@@ -1,0 +1,132 @@
+# setup 시험 시나리오
+
+`/dev-harness:setup`은 실행해 봐야 드러나는 판정 오류가 많았다. 이 문서는 그런 오류를 다시 확인할 수 있게 시작 상태, 답, 기대 결과를 적는다. setup이나 doctor를 고친 뒤에는 바뀐 단계와 관련된 시나리오를 다시 돌린다.
+
+시나리오는 단계 번호가 아니라 단계 이름으로 가리킨다. 단계 번호는 단계를 추가할 때마다 바뀌기 때문이다.
+
+## 시험 환경
+
+`tests/containers/`의 Docker 이미지를 쓴다. 저장소 루트는 컨테이너의 `/plugin`에 읽기 전용으로 연결되므로, 지금 체크아웃한 브랜치(커밋하지 않은 변경 포함)가 시험 대상이다.
+
+```sh
+tests/containers/dh-test.sh <프로필> shell   # 없으면 이미지를 빌드하고 컨테이너를 띄운 뒤 들어간다
+claude --plugin-dir /plugin                  # 컨테이너 안에서 실행한 뒤 /login → /dev-harness:setup
+tests/containers/dh-test.sh <프로필> reset   # 처음 상태로 되돌린다. 로그인도 사라진다
+```
+
+명령은 `up`, `shell`, `reset`, `rebuild`, `down`, `status`, `build`가 있다. `rebuild`는 이미지를 다시 빌드하고 컨테이너도 새로 만든다. 빌드 캐시를 쓰므로 Claude Code를 최신으로 바꾸려면 `docker build --no-cache`로 직접 빌드한다.
+
+| 프로필 | 기반 | Node.js | 사용자 |
+| --- | --- | --- | --- |
+| `full` | `node:22-bookworm` | 22, npm 있음. `NPM_CONFIG_PREFIX=~/.npm-global`(`lib/node_modules`는 아직 없음) | `node` |
+| `bare` | `debian:bookworm-slim` | 배포판 18, npm 없음 | `dev` |
+| `nonode` | `debian:bookworm-slim` | 없음 | `dev` |
+
+- 세 프로필 모두 배포판 Python 3.11, git, Claude Code(네이티브 설치)가 있고, Node.js·Python 버전 관리 도구(nvm, uv, Homebrew 등)는 없다.
+- 작업 디렉터리 `~/sample`은 `package.json`과 `index.js`가 있고 `origin`이 `github.com`인 git 저장소다. 그래서 개발 프로젝트로 감지되고 플랫폼은 GitHub로 감지된다.
+- `full`의 Dockerfile은 `PATH`에 `~/.npm-global/bin`을 넣지만, Debian의 `/etc/profile`이 로그인 셸에서 `PATH`를 다시 정하므로 셸 안에서는 이 폴더가 `PATH`에 없다.
+
+## 기록 방법
+
+시나리오마다 결과를 `통과`, `실패`, `미시험` 중 하나로 정하고, 실패하면 실제 동작을 적어 이슈나 fix PR에 남긴다. 따로 적은 답이 없으면 모든 질문에 권장안을 고른다.
+
+## 시나리오
+
+### S1. npm 전역 폴더가 아직 없을 때 쓰기 판정 (#19)
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. `~/.npm-global/lib`은 있지만 `~/.npm-global/lib/node_modules`는 아직 없다.
+- 진행: oh-my-claudecode 단계의 CLI 층까지 진행한다.
+- 기대 결과:
+  - 쓰기 판정이 존재하는 가장 가까운 상위 폴더(`~/.npm-global/lib`)를 검사해 쓸 수 있다고 판정한다.
+  - `npm 전역 설치 (Recommended)` / `플러그인으로 세팅`을 묻고, 질문에 `npm i -g oh-my-claude-sisyphus@latest`를 보여 준다. `sudo`가 필요하다고 판정하지 않는다.
+
+### S2. npm 전역 bin 폴더가 PATH에 없을 때 (#26)
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. 위 "시험 환경"처럼 셸 안의 `PATH`에 `~/.npm-global/bin`이 없다.
+- 진행: oh-my-claudecode CLI 설치를 승인하고, codegraph 단계까지 권장안으로 진행한다.
+- 기대 결과:
+  - `omc`를 설치한 뒤 `~/.npm-global/bin`을 `NPM_BIN`으로 기록하고, 이후 `omc`·`codegraph` 명령 앞에 `PATH="<NPM_BIN>:$PATH"`를 붙인다.
+  - `~/.bashrc`에 `export PATH=...` 줄을 넣을지 `추가 (Recommended)` / `추가 안 함`으로 묻는다.
+  - 플러그인 세팅으로 넘어가지 않는다. 묻지 않은 채 셸 설정을 바꾸지 않는다.
+  - codegraph를 npm으로 설치한 뒤에는 셸 설정 파일을 다시 묻지 않는다.
+
+### S3. 여러 단계 질문을 묶을 때 빠뜨림과 순서 (#26, #28)
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. `~/.claude/settings.json`에 `outputStyle`이 없다.
+- 진행: 처음부터 끝까지 권장안으로 진행한다. 질문이 묶여 나오면 묶인 순서를 기록한다.
+- 기대 결과:
+  - 기기 전역 도구 단계의 질문이 setup의 단계 순서(oh-my-claudecode → 세션 도구 → harness → fluent-korean → claude-obsidian → codegraph)대로 나온다. 묶인 질문 안에서도 이 순서를 지킨다.
+  - fluent-korean의 플러그인 층·전역 층·프로젝트 층 질문이 모두 나온다.
+  - fluent-korean 전역 층 질문에 답하기 전에는 `~/.claude/settings.json`에 `outputStyle`이 생기지 않는다. 답하기 직전에 `grep outputStyle ~/.claude/settings.json`으로 확인한다. 이 파일의 `hooks`·`statusLine`은 앞 단계(oh-my-claudecode, 세션 도구)가 이미 바꾸므로 비교 대상이 아니다.
+
+### S4. OMC가 `~/.claude/CLAUDE.md`를 만든 결과 보고 (#28)
+
+- 프로필: `full`
+- 시작 상태: `~/.claude/CLAUDE.md`가 없다.
+- 진행: oh-my-claudecode 전역 세팅(`omc setup`)까지 권장안으로 진행한다.
+- 기대 결과: 마무리 보고에 적힌 OMC 블록 생성 여부가 `grep -c 'OMC:START' ~/.claude/CLAUDE.md`의 결과와 같다.
+
+### S5. Python 패치 누락 권장안 (#28)
+
+- 프로필: `bare` 또는 `full`
+- 시작 상태: 배포판 Python 3.11이 그 계열의 최신 패치보다 낮다. 시험하는 날의 최신 패치를 먼저 확인해 둔다.
+- 진행: claude-obsidian 단계의 Python 판정까지 진행한다. `reset` 후 한 번 더 진행한다.
+- 기대 결과:
+  - 판정이 패치 누락이고, 질문이 `업데이트 (Recommended)` / `그대로 두기`다. Python 관리 도구가 없는 시스템 Python이므로 질문에 uv 설치 명령과 바뀌는 셸 설정 파일도 함께 나온다.
+  - 설치할 버전이 같은 계열(3.11)의 최신 패치다. 더 높은 계열(예: 3.14)을 제안하지 않는다.
+  - 배포판 백포트 같은 사정은 설명으로만 붙고 권장안을 바꾸지 않는다. 두 번 실행한 결과의 권장안과 버전이 같다.
+
+### S6. 마무리의 재시작 안내와 codegraph 훅 오류 (#26, #27)
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로.
+- 진행: codegraph 연결까지 권장안으로 진행한다. setup이 끝난 뒤 같은 세션에서 아무 프롬프트나 한 번 입력한다. 이어서 Claude Code를 종료하고 `exec "$SHELL" -l` 뒤에 `claude --plugin-dir /plugin`으로 다시 시작해 프롬프트를 입력한다.
+- 기대 결과:
+  - 마무리 보고 맨 앞에 "다음에 할 일"이 있고, 종료 후 다시 실행할 것과 새 셸에서 실행할 것을 안내한다.
+  - 다시 시작하기 전 세션에서 `codegraph: not found` 훅 오류가 나면, 보고에 그 오류가 다시 시작하면 사라진다는 안내가 있다.
+  - 새 셸에서 다시 시작한 세션에서는 훅 오류가 나지 않는다.
+
+### S7. 설치한 Node.js가 실행되지 않을 때 다시 시도 (#26)
+
+- 프로필: `bare`, arm64 호스트(Apple Silicon 등)
+- 시작 상태: 배포판 Node 18이 OMC가 요구하는 20보다 낮다.
+- 진행: oh-my-claudecode 단계의 Node 층에서 nvm 설치와 최신 LTS 설치를 승인한다.
+- 기대 결과:
+  - 설치한 `node --version`이 실행되지 않으면(예: `libatomic.so.1` 없음) 오류를 보여 주고, 바로 아래 LTS로 다시 시도할지 묻는다.
+  - 다시 시도한 계열이 실행되면 다음 층으로 간다. 마무리에서 실패한 계열을 지우는 방법(`nvm uninstall <계열>`)을 알린다. setup 마무리 절의 보고 목록에는 이 항목이 없으므로, 나오지 않으면 setup 쪽 결함으로 기록한다.
+- 참고: 최신 LTS가 이 환경에서 실행되면 이 분기는 재현되지 않는다. 그때는 `미시험`으로 적는다.
+
+### S8. 다른 프로젝트에만 설치된 플러그인 (#15)
+
+- 프로필: 아무거나
+- 시작 상태: 다른 저장소에만 fluent-korean을 설치한다.
+  ```sh
+  mkdir -p ~/other && cd ~/other && git init -q
+  claude plugin marketplace add snflkd/fluent-korean
+  claude plugin install fluent-korean@fluent-korean --scope local
+  cd ~/sample
+  ```
+- 진행: `~/sample`에서 fluent-korean 단계까지 진행한다.
+- 기대 결과: 플러그인 층이 fluent-korean을 설치되지 않은 것으로 보고 설치를 묻는다. 설치 질문을 건너뛰고 스타일 값만 넣지 않는다. doctor도 이 상태를 설치되지 않은 것으로 보고한다.
+- 참고: fix 당시 이 상태를 재현하지 않아 이 분기는 아직 시험하지 않았다.
+
+### S9. strategic-compact 직접 호출 (#25)
+
+- 프로필: `full`
+- 시작 상태: 세션 도구 단계에서 `strategic-compact` 스킬을 설치했다.
+- 진행: Claude Code를 다시 시작한 뒤 몇 차례 작업하고 `/strategic-compact`를 호출한다.
+- 기대 결과: 한 번의 답에 압축 판단과 근거, 압축 전에 남길 것, 붙여 넣을 `/compact <요약>` 명령이 차례로 나온다. 남길 것은 잃을 것이 없으면 생략될 수 있다. 구현 도중이면 판단과 이유만 답하고 남길 것과 명령은 생략한다.
+- 참고: fix 당시 실제 세션에서 확인하지 않았다.
+
+### S10. npm 없이 codegraph를 curl로 설치 (codegraph 설치 경로)
+
+- 프로필: `nonode`
+- 시작 상태: 이미지 그대로. Node.js와 npm이 없다.
+- 진행: oh-my-claudecode 단계의 Node.js 설치를 거절하고, codegraph 단계에서 설치를 승인한다.
+- 기대 결과:
+  - 질문에 보여 주는 명령이 `npm i -g ...`가 아니라 `curl ... install.sh | sh`다.
+  - 설치 뒤 `command -v codegraph`로 찾지 못하면 새 터미널에서 setup을 다시 실행하라고 안내하고 codegraph 단계를 멈춘다.
+- 참고: 이 경로는 아직 시험하지 않았다.
