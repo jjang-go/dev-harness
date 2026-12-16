@@ -15,12 +15,13 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - `FAIL`: 하네스가 동작하지 않는 상태 (표식 없음, 필수 파일 없음, 설정 불일치)
   - `WARN`: 동작하지만 확인이 필요한 상태 (원본과 다름, 낡음)
   - `INFO`: 선택 설치라 없어도 정상인 상태
+- setup의 단계를 이름으로 가리키면 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "순서" 표에서 그 단계의 파일을 찾아 읽는다.
 - 문제가 있으면 항목마다 고치는 방법을 한 줄로 붙인다. 설치가 빠진 경우는 `/dev-harness:setup`을 안내한다.
 - 고치는 방법은 대상 프로젝트 안에서 바로 할 수 있는 행동으로 쓴다. 플러그인 내부 경로(`templates/...`)는 대상 프로젝트에 없으므로 가리키지 않는다. 템플릿 내용이 필요하면 필요한 부분(예: 섹션 제목 목록)을 보고에 직접 보여 준다.
 
 ## 원본 비교
 
-설치된 파일과 원본의 대응은 setup 스킬의 설치 표(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)를 따른다. 대응을 여기에 따로 적지 않는다. 표가 바뀌면 점검도 함께 따라가게 하기 위해서다.
+설치된 파일과 원본의 대응은 setup 스킬의 단계 파일(`${CLAUDE_PLUGIN_ROOT}/skills/setup/steps/`)에 있는 설치 표와, 표 밖 본문에 적힌 설치 위치(예: CLAUDE.md 단계, claude-obsidian 단계의 프로젝트 층)를 따른다. 대응을 여기에 따로 적지 않는다. 표가 바뀌면 점검도 함께 따라가게 하기 위해서다.
 
 - 설치된 파일은 모두 원본과 비교한다. 같으면 `OK`, 다르면 `WARN`으로 차이를 한두 줄로 요약한다.
 - 다르다는 것은 팀이 의도해서 고쳤거나, 플러그인이 갱신되어 설치본이 낡았다는 뜻이다. 어느 쪽인지 단정하지 말고 둘 다 가능하다고 적는다. 원본을 받으려면 `/dev-harness:setup`을 다시 실행하면 된다(다른 파일은 덮어쓰기 전에 묻는다).
@@ -83,7 +84,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 7. codegraph
 
-선택 설치다. setup ⑪의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
+선택 설치다. setup codegraph 단계의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다.
 
 - CLI: `command -v codegraph`가 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
 - 연결: `claude mcp get codegraph`의 종료 코드가 0이 아니면 `WARN`(Claude가 그래프를 쓰지 못함). 명령 자체를 실행할 수 없으면 `INFO`(확인 불가). 해결: `/dev-harness:setup`을 다시 실행하면 전역 변경 내용을 설명하고 연결한다.
@@ -119,7 +120,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 9. fluent-korean 출력 스타일
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑨의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup fluent-korean 단계의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
 - 플러그인: `fluent-korean@` 항목을 "플러그인 판정"대로 본다.
@@ -136,7 +137,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 10. claude-obsidian 지식 볼트
 
-선택 설치다. setup ⑩의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
+선택 설치다. setup claude-obsidian 단계의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 설치하지 않았으면 `INFO`로 끝나지만, 설치했는데 동작하지 않거나 점검할 수 없는 상태(Python 부족, 볼트 경로의 디렉터리 없음·읽기 불가, 규칙 표식 손상)는 7·9번과 달리 `FAIL`로 본다. 앞의 둘은 모든 볼트 작업을 실패하게 하고, 표식이 손상되면 프로젝트 구분 규칙을 점검할 수 없어 노트가 섞여도 알아차리지 못하기 때문이다.
 
 - native Windows: `uname -s`가 `MINGW`·`MSYS`·`CYGWIN`으로 시작하면 이 항목은 한 줄로 끝내고 나머지는 건너뛴다. 이 플러그인은 native Windows에서 볼트에 쓰지 못하고, 훅은 `python3.exe`가 없으면 실행되지 않기 때문이다. 플러그인이 이 프로젝트에서 켜져 있으면 `WARN`(native Windows에서는 볼트 쓰기를 지원하지 않음. 해결: WSL 안에서 쓰거나 `claude plugin disable <id>`로 끈다), 그 밖에는 `INFO`(native Windows는 지원하지 않음. WSL에서 setup을 실행하면 쓸 수 있음)로 적는다.
 - 플러그인: `claude-obsidian@` 항목을 "플러그인 판정"대로 본다.
@@ -160,7 +161,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 11. oh-my-claudecode
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑥의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. OMC 자체의 세부 점검은 OMC가 제공하는 `omc doctor`에 맡긴다. 점검 기준을 하네스에 다시 적으면 OMC가 바뀔 때 어긋나기 때문이다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup oh-my-claudecode 단계의 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. OMC 자체의 세부 점검은 OMC가 제공하는 `omc doctor`에 맡긴다. 점검 기준을 하네스에 다시 적으면 OMC가 바뀔 때 어긋나기 때문이다.
 
 - 플러그인: `oh-my-claudecode@` 항목을 "플러그인 판정"대로 본다.
   - 꺼져 있을 때의 영향: 스킬, 에이전트, 훅이 동작하지 않음.
@@ -181,7 +182,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 12. 세션 도구
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑦의 설치 표에 있는 `~/.claude/` 파일과 훅을 본다. 훅이 어느 도구에 걸리는지는 setup ⑦ 첫머리의 기준을 따른다. 아래를 한 줄씩 보고하며 각각 합계에 센다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup 세션 도구 단계의 설치 표에 있는 `~/.claude/` 파일과 훅을 본다. 훅이 어느 도구에 걸리는지는 setup 세션 도구 단계 첫머리의 기준을 따른다. 아래를 한 줄씩 보고하며 각각 합계에 센다.
 
 - 파일: `save-session`, `resume-session`, `strategic-compact` 중 설치된 것을 적는다. 셋 다 없으면 `INFO`(설치 안 함)로 적고 훅 줄로 간다. 설치된 파일은 "원본 비교"대로 비교해 모두 같으면 `OK`, 다른 것이 있으면 `WARN`(원본과 다름. 사용자가 고쳤거나 설치본이 낡았을 수 있음)으로 적는다. `scripts/` 아래 파일은 한 줄로 묶어 다르거나 빠진 파일 이름만 나열한다. 예전 버전은 필요한 `lib/` 파일이 달라서, 빠진 파일이 있어도 훅이 동작할 수 있기 때문이다.
 - 훅: `~/.claude/settings.json`을 JSON으로 읽을 수 없으면 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함). 읽을 수 있으면 `Edit`와 `Write`에 각각 걸린 이 훅을 센다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
@@ -195,7 +196,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 13. harness
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup ⑧의 플러그인 층을 한 줄로 보고하고 합계에 센다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup harness 단계의 플러그인 층을 한 줄로 보고하고 합계에 센다.
 
 - 플러그인: `harness@` 항목을 "플러그인 판정"대로 본다.
   - 꺼져 있을 때의 영향: `/harness:*` 스킬을 쓸 수 없음.
