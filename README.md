@@ -54,7 +54,7 @@
   plugin.json        # 플러그인 매니페스트
   marketplace.json   # 마켓플레이스 등록용
 skills/
-  setup/             # 하네스 설치 스킬
+  setup/             # 하네스 설치 스킬 (SKILL.md: 공통 규칙과 순서표, steps/: 단계별 절차)
   doctor/            # 설치 상태 점검 스킬
 agents/              # 서브에이전트 정의
 hooks/hooks.json     # 훅 설정
