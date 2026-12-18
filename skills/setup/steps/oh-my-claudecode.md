@@ -60,8 +60,8 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
      - 없으면 설치가 실패한 것으로 보고 "플러그인으로 세팅"으로 간다.
 4. **전역 세팅 층**: CLI가 있고 플러그인 층에서 user 범위 항목을 쓰게 됐을 때만 진행한다.
    1. 세팅 여부를 본다. `omc setup`은 `~/.claude/.omc-version.json`을, `/oh-my-claudecode:omc-setup`은 `~/.claude/.omc-config.json`의 `setupCompleted`를 남긴다. 어느 한쪽만 있을 수도 있고 둘 다 있을 수도 있다. 읽을 수 없는 JSON이면 고치지 말고 그렇다고 보고한 뒤 이 층을 끝낸다.
-      - 둘 다 없으면 다음 단계로 간다.
-      - `.omc-version.json`의 `version`이 `omc --version`과 다르면 세팅이 예전 버전이라고 알리고 `다시 세팅 (Recommended)` / `그대로 두기`를 묻는다. `다시 세팅`이면 다음 단계로 가고, 아니면 이 층을 끝낸다.
+      - 둘 다 없으면 2번으로 간다.
+      - `.omc-version.json`의 `version`이 `omc --version`과 다르면 세팅이 예전 버전이라고 알리고 `다시 세팅 (Recommended)` / `그대로 두기`를 묻는다. `다시 세팅`이면 2번으로 가고, 아니면 이 층을 끝낸다.
       - 그 밖에는 이미 세팅됐다고 알리고 이 층을 끝낸다.
    2. `omc setup`이 바꾸는 것을 알린다.
       - `~/.claude/settings.json`의 `hooks`와 `statusLine`. 다른 도구가 설정한 `statusLine`은 바꾸지 않는다. 예전 OMC 훅 스크립트는 지운다.
