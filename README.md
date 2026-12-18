@@ -56,8 +56,6 @@
 skills/
   setup/             # 하네스 설치 스킬 (SKILL.md: 공통 규칙과 순서표, steps/: 단계별 절차)
   doctor/            # 설치 상태 점검 스킬
-agents/              # 서브에이전트 정의
-hooks/hooks.json     # 훅 설정
 templates/           # 프로젝트로 복사될 템플릿과 규칙
   rules/             #   .claude/rules/ 로 설치되는 규칙
   branching/         #   브랜치 전략별 규칙 (gitflow, githubflow, gitlabflow, trunk-based)
