@@ -130,3 +130,13 @@ tests/containers/dh-test.sh <프로필> reset   # 처음 상태로 되돌린다.
   - 질문에 보여 주는 명령이 `npm i -g ...`가 아니라 `curl ... install.sh | sh`다.
   - 설치 뒤 `command -v codegraph`로 찾지 못하면 새 터미널에서 setup을 다시 실행하라고 안내하고 codegraph 단계를 멈춘다.
 - 참고: 이 경로는 아직 시험하지 않았다.
+
+### S11. security-audit 설치와 이미 설치된 경우
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. `~/.claude/skills/security-audit/`가 없다.
+- 진행: security-audit 단계에서 설치를 승인한다. 끝나면 setup을 한 번 더 실행한다.
+- 기대 결과:
+  - 첫 실행: 질문에 자동 호출 가능성, 전체 감사의 시간·비용, 컨테이너 실행 권고, 실행할 명령이 나온다. 설치 뒤 `~/.claude/skills/security-audit/`에 `SKILL.md`와 `LICENSE`가 있고, 마무리에서 받은 커밋과 날짜, 저장소 밖에서 시작하라는 사용법, 갱신 방법을 알린다.
+  - 두 번째 실행: 설치 여부를 묻지 않고 이미 설치돼 있다고만 알린다.
+- 참고: 아직 시험하지 않았다. 설치 명령은 임시 `HOME`에서 실행해 최상위 항목 48개(`LICENSE` 포함)가 링크 없이 복사되는 것만 확인했다.
