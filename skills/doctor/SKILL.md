@@ -202,6 +202,14 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 꺼져 있을 때의 영향: `/harness:*` 스킬을 쓸 수 없음.
   - user 범위가 필요한 이유: 모든 프로젝트에서 `/harness:harness`를 쓰기 위해서다.
 
+### 14. security-audit
+
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup security-audit 단계의 설치 위치를 한 줄로 보고하고 합계에 센다. 원본을 하네스에 두지 않으므로 원본 비교는 하지 않는다.
+
+- `~/.claude/skills/security-audit/SKILL.md`가 없으면 `INFO`(설치 안 함).
+- 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(보안 질문과 부분 검토는 되지만 전체 감사 스크립트가 실행되지 않음). 해결: Node.js 18 이상을 설치한다. oh-my-claudecode 플러그인을 쓰는 경우에는 `/dev-harness:setup`을 다시 실행하면 그 단계의 Node 층에서 설치를 제안한다.
+- 그 밖에는 `OK`. 자동으로 갱신되지 않으므로, 갱신은 setup security-audit 단계 끝의 "갱신"을 따른다고 덧붙인다.
+
 ## 보고 형식
 
 1. 항목별로 한 줄씩 `판정 항목 — 근거`를 나열한다. 원본 비교 결과는 해당 항목 아래에 붙인다.
