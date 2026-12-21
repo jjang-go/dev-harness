@@ -28,6 +28,7 @@
    - oh-my-claudecode 단계 Node 층의 설치 절차로 Node.js를 설치했다면 4번의 Node 층 항목(바뀐 셸 설정 파일, 실패한 계열)을 같은 기준으로 알린다.
    - Node.js가 없어 훅 등록을 건너뛰었다면, Node.js 18 이상을 설치한 뒤 setup을 다시 실행하면 등록한다고 알린다. native Windows라 건너뛰었다면 그 이유를 알린다.
    - `ecc@` 플러그인 때문에 strategic-compact를 뺐다면 그 이유를 알린다.
+   - 세션 연계 훅을 설치했다면, `/save-session` 뒤의 볼트 저장 제안은 프로젝트에 `.claude/rules/obsidian-vault.md`가 있고 볼트를 읽을 수 있을 때만 나온다고 알린다.
    - 세션 파일은 저절로 저장되지 않으므로, 세션을 마칠 때 `/save-session`을 실행하고 다음 세션에서 `/resume-session`으로 이어 간다고 안내한다.
 6. harness 단계에서 한 일을 보고한다. 플러그인을 설치했다면 Claude Code를 다시 시작해야 `/harness:harness`를 쓸 수 있다고 알린다. 스킬이 만든 `.claude/agents/`, `.claude/skills/`, `CLAUDE.md` 변경은 커밋하기 전에 검토하라고 안내한다.
 7. security-audit 단계에서 한 일을 보고한다.

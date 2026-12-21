@@ -19,6 +19,9 @@ claude-obsidian 단계까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 →
      - `~/.claude/CLAUDE.md`: `<!-- CODEGRAPH_START -->` 표식으로 감싼 사용 안내 섹션. `.codegraph/`가 있는 저장소에서만 codegraph를 쓰라는 내용이다.
      - 되돌리려면 `codegraph uninstall --target=claude --location=global --keep-cli`를 실행한다.
    - 연결하면 `codegraph install --target=claude --location=global --yes`를 실행한다. `--location=local`은 쓰지 않는다. 프로젝트 `CLAUDE.md`에 섹션이 덧붙어 CLAUDE.md 단계에서 설치한 파일이 원본과 달라지기 때문이다.
+   - 연결돼 있으면(원래 있었든 방금 연결했든) 한국어 질의 규칙을 본다. `UserPromptSubmit` 훅이 붙이는 자동 문맥은 질문의 단어를 코드와 글자 그대로 맞춰 찾으므로, 한국어 질문에는 거의 결과가 없다. 규칙은 이때 질문을 코드 식별자나 영어 용어로 바꿔 `codegraph_explore`를 호출하게 한다. 연결이 기기 전역이므로 규칙도 `T/rules/codegraph-korean.md` → `~/.claude/rules/codegraph-korean.md`로 전역에 둔다.
+     - 없으면 위 설명과 설치 위치를 알리고 `설치 (Recommended)` / `설치 안 함`을 묻는다. 기기 전역에 파일이 생기기 때문이다.
+     - 있으면 "충돌 처리"를 따른다.
 3. **프로젝트 층**: 저장소 루트에서 `codegraph status --json`을 실행해 `initialized`가 `true`면 이미 세팅된 것이므로 건너뛴다. 명령이 실패하거나 JSON을 읽을 수 없으면 세팅되지 않은 것으로 본다.
    - "개발 프로젝트 판정"을 따른다. fluent-korean 단계의 프로젝트 층에서 사용자가 답했으면 그 답을 쓴다.
      - 개발 프로젝트라고 답했으면 `세팅 (Recommended)` / `세팅 안 함`으로 적극 권장한다. 이 프로젝트에서 Claude가 코드를 찾을 때마다 위 이점을 얻는다는 점을 강조한다.

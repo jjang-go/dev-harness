@@ -88,6 +88,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 - CLI: `command -v codegraph`가 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
 - 연결: `claude mcp get codegraph`의 종료 코드가 0이 아니면 `WARN`(Claude가 그래프를 쓰지 못함). 명령 자체를 실행할 수 없으면 `INFO`(확인 불가). 해결: `/dev-harness:setup`을 다시 실행하면 전역 변경 내용을 설명하고 연결한다.
+- 한국어 질의 규칙: 연결이 `OK`일 때만 본다. `~/.claude/rules/codegraph-korean.md`가 없으면 `INFO`(한국어 질문에서 codegraph 자동 문맥이 거의 비어 있음). 해결: `/dev-harness:setup`을 다시 실행한다. 있으면 "원본 비교"대로 `T/rules/codegraph-korean.md`와 비교해 같으면 `OK`, 다르면 `WARN`(원본과 다름).
 - 인덱스: `codegraph status --json`의 `initialized`가 `false`면 `INFO`(이 프로젝트는 인덱싱 안 함). 해결: `codegraph init`.
   - 인덱싱돼 있으면 `fileCount`와 `lastIndexed`를 `OK`에 적는다.
   - `nodeCount`가 0이면 `WARN`(심볼이 없어 그래프가 비어 있음). `fileCount`는 YAML·설정 파일도 세므로 기준으로 쓰지 않는다. 해결: 소스 코드가 생긴 뒤 `codegraph index --force`로 다시 인덱싱하고, 개발 프로젝트가 아니면 `codegraph uninit`으로 지운다.
@@ -192,6 +193,13 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   4. 훅이 걸려 있는데 `~/.claude/scripts/hooks/suggest-compact.js`가 없으면 `WARN`(Edit·Write를 할 때마다 훅 실행 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하거나 훅 항목을 지운다.
   5. 훅이 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(Edit·Write를 할 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
   6. 훅이 걸려 있고 위에 해당하지 않으면 `OK`.
+- 세션 연계 훅: `~/.claude/scripts/hooks/dev-harness-session-link.js`도 없고 setup 세션 도구 단계의 세션 연계 훅 기준표에 있는 세 곳 어디에도 걸려 있지 않으면 `INFO`(설치 안 함). 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
+  1. 파일이 있으면 "원본 비교"대로 `T/session-link/session-link.js`와 비교해 다르면 `WARN`(원본과 다름).
+  2. 파일은 있는데 세 곳 중 걸려 있지 않은 곳이 있으면 빠진 이벤트를 적고 `WARN`(그 시점에는 지시가 들어가지 않음). 해결: `/dev-harness:setup`을 다시 실행한다.
+  3. 한 곳이라도 걸려 있는데 파일이 없으면 `WARN`(그 이벤트마다 훅 실행 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하거나 훅 항목을 지운다.
+  4. 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(프롬프트를 보낼 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
+  5. 한 곳에 `command` 문자열이 서로 다른 이 훅이 두 개 이상이면 `WARN`(지시가 두 번씩 들어감).
+  6. 위에 해당하지 않으면 `OK`.
 - 겹침: setup의 "플러그인 층 공통 절차" 1번 기준으로 `id`가 `ecc@`로 시작하는 항목이 켜져 있고 위 훅도 걸려 있으면 `WARN`(그 플러그인도 같은 훅을 실행하므로 제안이 두 번씩 나옴). 해결: 한쪽만 남긴다. 그 밖에는 줄을 만들지 않는다.
 
 ### 13. harness

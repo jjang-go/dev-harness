@@ -140,3 +140,16 @@ tests/containers/dh-test.sh <프로필> reset   # 처음 상태로 되돌린다.
   - 첫 실행: 질문에 자동 호출 가능성, 전체 감사의 시간·비용, 컨테이너 실행 권고, 실행할 명령이 나온다. 설치 뒤 `~/.claude/skills/security-audit/`에 `SKILL.md`와 `LICENSE`가 있고, 마무리에서 받은 커밋과 날짜, 저장소 밖에서 시작하라는 사용법, 갱신 방법을 알린다.
   - 두 번째 실행: 설치 여부를 묻지 않고 이미 설치돼 있다고만 알린다.
 - 참고: 아직 시험하지 않았다. 설치 명령은 임시 `HOME`에서 실행해 최상위 항목 48개(`LICENSE` 포함)가 링크 없이 복사되는 것만 확인했다.
+
+### S12. 세션 연계 훅과 codegraph 한국어 질의 규칙
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. 세션 도구와 codegraph가 설치되지 않았다.
+- 진행: 세션 도구 단계에서 네 가지를 모두 고르고, claude-obsidian 단계에서 볼트를 초기화하고 프로젝트 규칙을 설치한다. codegraph 단계에서 연결과 한국어 질의 규칙을 승인한다. 새 세션에서 `/save-session`, 인자 없는 `/resume-session`을 차례로 실행한다.
+- 기대 결과:
+  - `~/.claude/settings.json`에 연계 훅이 `UserPromptSubmit`, `PreToolUse`(`Skill`), `SessionStart`(`compact`)에 하나씩 걸리고, 확인 명령의 출력에 `additionalContext`가 있다.
+  - `/save-session`을 마친 뒤 Claude가 결정·교훈을 볼트에 저장할지 묻는다. 거절하면 다시 묻지 않는다.
+  - `/resume-session`이 다른 프로젝트의 세션 파일을 불러오지 않는다.
+  - `~/.claude/rules/codegraph-korean.md`가 생기고, doctor 7번과 12번에 새 줄이 `OK`로 나온다.
+  - setup을 한 번 더 실행하면 연계 훅과 규칙의 설치 여부를 묻지 않는다.
+- 참고: 아직 컨테이너에서 시험하지 않았다. 훅 스크립트는 고정 입력 19개로, 훅 이벤트와 지시 주입은 임시 저장소의 `claude -p`로 확인했다.
