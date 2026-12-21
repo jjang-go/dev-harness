@@ -20,10 +20,22 @@
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `/dev-harness:setup` | 현재 프로젝트에 하네스를 설치한다. 플랫폼, 브랜치 전략, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode 설치 여부, 세션 도구, harness 설치 여부, security-audit 설치 여부, fluent-korean 출력 스타일, claude-obsidian 지식 볼트, codegraph 설치 여부를 차례로 묻는다. |
+| `/dev-harness:setup` | 현재 프로젝트에 하네스를 설치한다. 플랫폼, 브랜치 전략, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode 설치 여부, 세션 도구, harness 설치 여부, security-audit 설치 여부, fluent-korean 출력 스타일, claude-obsidian 지식 볼트, codegraph 설치 여부, 플러그인 자동 갱신을 차례로 묻는다. |
 | `/dev-harness:doctor` | 설치 상태를 점검하고 문제를 보고한다. 파일은 고치지 않는다. |
+| `/dev-harness:update` | 기기 전역에 설치한 도구(하네스 플러그인, security-audit, `~/.claude` 복사본, `omc`·`codegraph` CLI)의 갱신 상태를 보여 주고, 고른 것만 갱신한다. |
 
 `setup`은 기존 파일을 말없이 덮어쓰지 않고, 설치가 끝나도 커밋하지 않는다.
+
+### 갱신
+
+- dev-harness를 켜 둔 프로젝트에서 세션을 시작하면 하루에 한 번 갱신할 것이 있는지 확인하고, 있으면 Claude가 알려 준다. 확인에는 Node.js가 필요하며, 없으면 조용히 건너뛴다.
+- 하네스 플러그인은 setup에서 마켓의 자동 갱신을 켜면 Claude Code가 갱신한다. 공식 마켓이 아니면 자동 갱신이 기본으로 꺼져 있다.
+- 자동 갱신을 켜기 전에 설치한 dev-harness는 갱신 알림 기능이 없으므로, 한 번은 직접 갱신한다.
+
+  ```
+  claude plugin marketplace update jjang-go
+  claude plugin update dev-harness@jjang-go --scope user
+  ```
 
 ### setup이 설치하는 것
 
@@ -47,6 +59,7 @@
 | fluent-korean 출력 스타일 (선택, 묻고 설정) | 플러그인·전역 스타일(`fluent-korean-not-coding`)은 기기 전역 `~/.claude/settings.json`, 개발 프로젝트의 코딩용 `fluent-korean`은 `.claude/settings.local.json` 또는 `.claude/settings.json` |
 | claude-obsidian 지식 볼트 (선택, 묻고 설치) | 플러그인과 볼트 경로(`env.CLAUDE_OBSIDIAN_VAULT`)는 기기 전역 `~/.claude/settings.json`. 볼트 초기화, Python 3.11 이상 설치도 묻고 진행한다. Python 관리 도구가 없으면 uv를 먼저 설치한다. native Windows에서는 플러그인이 볼트 쓰기를 지원하지 않으므로 이 단계를 건너뛰고 WSL을 안내한다. 프로젝트 노트를 구분하는 규칙은 `.claude/rules/obsidian-vault.md`에 두고 `.git/info/exclude`로 커밋에서 뺀다. |
 | codegraph 코드 그래프 (선택, 묻고 설치) | CLI·Claude Code 연결과 한국어 질의 규칙(`~/.claude/rules/codegraph-korean.md`)은 기기 전역, 인덱스는 `.codegraph/` |
+| 플러그인 자동 갱신 (묻고 설정) | 하네스 플러그인 마켓의 `autoUpdate`를 기기 전역 `~/.claude/settings.json`의 `extraKnownMarketplaces`에 둔다. |
 
 ## 구조
 
@@ -57,6 +70,8 @@
 skills/
   setup/             # 하네스 설치 스킬 (SKILL.md: 공통 규칙과 순서표, steps/: 단계별 절차)
   doctor/            # 설치 상태 점검 스킬
+  update/            # 기기 전역 도구 갱신 스킬
+hooks/               # 세션 시작 때 하루 한 번 갱신을 확인하는 훅
 templates/           # 프로젝트로 복사될 템플릿과 규칙
   rules/             #   .claude/rules/ 로 설치되는 규칙
   branching/         #   브랜치 전략별 규칙 (gitflow, githubflow, gitlabflow, trunk-based)

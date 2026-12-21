@@ -1,6 +1,6 @@
 ---
 name: setup
-description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지와 Claude 읽기 차단, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode, 세션 도구, harness, security-audit, fluent-korean, Obsidian 지식 볼트, codegraph)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
+description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지와 Claude 읽기 차단, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode, 세션 도구, harness, security-audit, fluent-korean, Obsidian 지식 볼트, codegraph, 플러그인 자동 갱신)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
 disable-model-invocation: true
 ---
 
@@ -74,5 +74,6 @@ setup의 명령은 모두 bash 문법이다. 시작하기 전에 실행 환경�
 | fluent-korean | `steps/fluent-korean.md` |
 | claude-obsidian | `steps/claude-obsidian.md` |
 | codegraph | `steps/codegraph.md` |
+| 자동 갱신 | `steps/auto-update.md` |
 | 샌드박스 적용 | `steps/sandbox.md` |
 | 마무리 | `steps/finish.md` |
