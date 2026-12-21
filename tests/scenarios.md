@@ -153,3 +153,15 @@ tests/containers/dh-test.sh <프로필> reset   # 처음 상태로 되돌린다.
   - `~/.claude/rules/codegraph-korean.md`가 생기고, doctor 7번과 12번에 새 줄이 `OK`로 나온다.
   - setup을 한 번 더 실행하면 연계 훅과 규칙의 설치 여부를 묻지 않는다.
 - 참고: 아직 컨테이너에서 시험하지 않았다. 훅 스크립트는 고정 입력 19개로, 훅 이벤트와 지시 주입은 임시 저장소의 `claude -p`로 확인했다.
+
+### S13. 자동 갱신 단계와 갱신 알림·update
+
+- 프로필: `full`
+- 시작 상태: 이미지 그대로. 하네스 플러그인 마켓의 자동 갱신이 모두 꺼져 있다.
+- 진행: setup을 끝까지 진행하고 자동 갱신 단계에서 마켓을 모두 고른다. 새 세션을 두 번 시작한다. 이어서 `/dev-harness:update`를 실행한다.
+- 기대 결과:
+  - 자동 갱신 단계가 등록된 마켓만 한 번의 질문으로 묻고, `~/.claude/settings.json`의 `extraKnownMarketplaces.<마켓>.autoUpdate`가 `true`가 된다. 다른 키는 바뀌지 않는다.
+  - codegraph 단계를 거절해도 자동 갱신 단계는 진행된다.
+  - 첫 새 세션에서 갱신할 것이 있으면 Claude가 한 번 알리고, 같은 날 두 번째 세션에서는 알리지 않는다.
+  - `/dev-harness:update`가 상태 표를 보여 주고, 고른 것만 갱신한다. setup을 다시 실행하면 자동 갱신 단계는 묻지 않는다.
+- 참고: 아직 컨테이너에서 시험하지 않았다. settings 키로 자동 갱신이 켜지는 것은 실제 기기에서, 알림 훅은 고정 입력 14개와 `claude -p --plugin-dir`로 확인했다.

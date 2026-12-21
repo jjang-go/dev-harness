@@ -25,6 +25,8 @@ harness 단계까지 끝낸 뒤 진행한다. 기기 전역을 바꾸므로 반�
      git clone --depth 1 https://github.com/cloudflare/security-audit-skill.git "$D/src"
      cp -RL "$D/src/skills/security-audit" "$D/stage"
      cp "$D/src/LICENSE" "$D/stage/LICENSE"
+     C=$(git -C "$D/src" rev-parse HEAD)
+     printf 'https://github.com/cloudflare/security-audit-skill.git %s\n' "$C" > "$D/stage/.dev-harness-source"
      mkdir -p ~/.claude/skills
      mv "$D/stage" "$T"
      git -C "$D/src" log -1 --format='%h %cs'
@@ -34,6 +36,7 @@ harness 단계까지 끝낸 뒤 진행한다. 기기 전역을 바꾸므로 반�
 
    - 실패하면 오류를 보고하고 이 단계를 끝낸다. `SKILL.md` 없이 `~/.claude/skills/security-audit`가 이미 있어 멈췄다면, 그 경로를 확인해 지운 뒤 setup을 다시 실행하라고 안내한다.
    - 출력된 커밋과 날짜를 기록해 마무리에서 알린다.
+   - `.dev-harness-source`에는 원본 저장소 주소와 설치한 커밋이 한 줄로 들어간다. dev-harness의 갱신 확인이 원격 최신 커밋과 비교하는 데 쓰므로 지우지 않는다.
 3. **Node.js 확인**: 설치했거나 이미 설치돼 있을 때 `node --version`을 본다. oh-my-claudecode 단계의 Node 층에서 `NODE_DIR`를 기록했다면 그 디렉터리의 `node`를 본다. 없거나 18보다 낮으면 따로 설치하지 않고 마무리에서 알린다. 보안 질문과 부분 검토는 스크립트 없이도 동작하므로, 이 스킬만을 위해 Node.js 설치를 묻지는 않는다.
 
-**갱신**: 이 스킬은 플러그인이 아니라서 자동으로 갱신되지 않는다. `rm -rf ~/.claude/skills/security-audit`로 지운 뒤 setup을 다시 실행하면 최신 원본을 받는다.
+**갱신**: 이 스킬은 플러그인이 아니라서 자동으로 갱신되지 않는다. dev-harness가 새 커밋을 알리면 `/dev-harness:update`로 갱신한다.

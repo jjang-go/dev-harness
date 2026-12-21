@@ -216,7 +216,14 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 - `~/.claude/skills/security-audit/SKILL.md`가 없으면 `INFO`(설치 안 함).
 - 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(보안 질문과 부분 검토는 되지만 전체 감사 스크립트가 실행되지 않음). 해결: Node.js 18 이상을 설치한다. oh-my-claudecode 플러그인을 쓰는 경우에는 `/dev-harness:setup`을 다시 실행하면 그 단계의 Node 층에서 설치를 제안한다.
-- 그 밖에는 `OK`. 자동으로 갱신되지 않으므로, 갱신은 setup security-audit 단계 끝의 "갱신"을 따른다고 덧붙인다.
+- 그 밖에는 `OK`. 자동으로 갱신되지 않으므로 `/dev-harness:update`로 갱신한다고 덧붙인다. `.dev-harness-source`가 없으면 설치 커밋을 몰라 갱신 알림이 나오지 않는다고 함께 적는다.
+
+### 15. 플러그인 자동 갱신
+
+하네스 동작을 막지 않으므로 `FAIL`은 쓰지 않는다. setup 자동 갱신 단계의 표에 있는 마켓 중 `claude plugin marketplace list --json`에 등록된 것만, 그 단계 2번 기준으로 자동 갱신 상태를 본다. 마켓마다 한 줄로 보고하며 각각 합계에 센다.
+
+- 그 단계 3번의 끄는 환경 변수가 있으면 마켓마다 줄을 만들지 않고 한 줄로 `WARN`(변수 이름, 모든 마켓의 자동 갱신이 꺼짐)을 적는다. 해결: 그 변수를 지우거나 `FORCE_AUTOUPDATE_PLUGINS`를 `1`로 둔다.
+- 켜져 있으면 `OK`, 꺼져 있으면 `INFO`(새 버전이 나와도 직접 갱신하기 전까지 예전 버전을 씀). 해결: `/dev-harness:setup`을 다시 실행하거나 `/plugin` → Marketplaces에서 켠다.
 
 ## 보고 형식
 

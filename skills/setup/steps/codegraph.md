@@ -2,7 +2,7 @@
 
 codegraph는 코드의 심볼·호출 관계·의존성을 로컬 그래프(`.codegraph/codegraph.db`)로 만들고, Claude가 MCP 도구로 그 그래프를 조회하게 한다. 파일을 하나씩 열어 찾는 대신 그래프에서 바로 답을 얻으므로 도구 호출·토큰·시간이 크게 줄어든다. 모두 로컬에서 동작하고 API 키가 필요 없다.
 
-claude-obsidian 단계까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 → 프로젝트 층 순서로 본다. CLI 층과 연결 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 어느 층에서든 사용자가 거절하면 그 뒤 층은 건너뛰고 마무리로 간다. 연결 없이 인덱스만 만들면 Claude가 그래프를 쓰지 못하기 때문이다.
+claude-obsidian 단계까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 → 프로젝트 층 순서로 본다. CLI 층과 연결 층은 기기 전역을 바꾸므로 반드시 묻고 나서 실행한다. 어느 층에서든 사용자가 거절하면 그 뒤 층은 건너뛰고 자동 갱신 단계로 간다. 연결 없이 인덱스만 만들면 Claude가 그래프를 쓰지 못하기 때문이다.
 
 1. **CLI 층**: `command -v codegraph`로 확인한다. 있으면 다음 층으로 간다.
    - 없으면 아래를 설명한 뒤 `설치 (Recommended)` / `설치 안 함`을 묻는다.
@@ -10,8 +10,8 @@ claude-obsidian 단계까지 끝낸 뒤 진행한다. CLI 층 → 연결 층 →
      - 도구 호출이 약 88%, 토큰이 약 62%, 작업 시간이 약 53% 줄어든다.
      - 파일이 바뀌면 그래프가 자동으로 갱신되고, 코드는 기기 밖으로 나가지 않는다.
      - 익명 사용 통계가 기본으로 켜져 있다. `codegraph telemetry off`로 끌 수 있다.
-   - 설치하면 `command -v npm`이 있을 때 `npm i -g @colbymchenry/codegraph`를, 없을 때 `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`를 실행한다. 실행할 명령을 질문에 함께 보여 준다. 설치가 실패하면(예: npm 권한 오류) 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 이 단계를 멈추고 마무리로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
-   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. npm으로 설치했는데 찾지 못하면 oh-my-claudecode 단계 CLI 층의 `NPM_BIN` 처리를 따른다. 이미 `NPM_BIN`을 기록했으면 셸 설정 파일은 다시 묻지 않는다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 이 단계를 멈추고 마무리로 간다.
+   - 설치하면 `command -v npm`이 있을 때 `npm i -g @colbymchenry/codegraph`를, 없을 때 `curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh`를 실행한다. 실행할 명령을 질문에 함께 보여 준다. 설치가 실패하면(예: npm 권한 오류) 다른 방법으로 자동으로 바꾸지 말고 오류를 보고한 뒤 이 단계를 멈추고 자동 갱신 단계로 간다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
+   - 설치한 뒤 `command -v codegraph`로 다시 확인한다. npm으로 설치했는데 찾지 못하면 oh-my-claudecode 단계 CLI 층의 `NPM_BIN` 처리를 따른다. 이미 `NPM_BIN`을 기록했으면 셸 설정 파일은 다시 묻지 않는다. curl 방식은 새 셸에서만 PATH에 잡힐 수 있으므로, 찾지 못하면 새 터미널을 열고 setup을 다시 실행하라고 안내하고 이 단계를 멈추고 자동 갱신 단계로 간다.
 2. **연결 층**: `claude mcp get codegraph`로 Claude Code에 연결됐는지 본다. 종료 코드가 0이면 연결된 것이므로 다음 층으로 간다(범위와 무관하게 찾는다).
    - 없으면 아래 전역 변경을 모두 알리고 연결할지 묻는다.
      - `~/.claude.json`: codegraph MCP 서버(user 범위)
