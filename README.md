@@ -46,7 +46,7 @@
 | security-audit (선택, 묻고 설치) | 보안 질문·변경 리뷰·코드베이스 전체 감사를 하는 스킬(cloudflare/security-audit-skill, MIT). 설치할 때 최신 원본을 받아 기기 전역 `~/.claude/skills/security-audit/`에 복사하며, 자동으로 갱신되지 않는다. 감사 스크립트에는 Node.js 18 이상이 필요하지만, 없어도 설치를 묻지 않는다(보안 질문과 부분 검토는 되고 전체 감사만 안 된다). |
 | fluent-korean 출력 스타일 (선택, 묻고 설정) | 플러그인·전역 스타일(`fluent-korean-not-coding`)은 기기 전역 `~/.claude/settings.json`, 개발 프로젝트의 코딩용 `fluent-korean`은 `.claude/settings.local.json` 또는 `.claude/settings.json` |
 | claude-obsidian 지식 볼트 (선택, 묻고 설치) | 플러그인과 볼트 경로(`env.CLAUDE_OBSIDIAN_VAULT`)는 기기 전역 `~/.claude/settings.json`. 볼트 초기화, Python 3.11 이상 설치도 묻고 진행한다. Python 관리 도구가 없으면 uv를 먼저 설치한다. native Windows에서는 플러그인이 볼트 쓰기를 지원하지 않으므로 이 단계를 건너뛰고 WSL을 안내한다. 프로젝트 노트를 구분하는 규칙은 `.claude/rules/obsidian-vault.md`에 두고 `.git/info/exclude`로 커밋에서 뺀다. |
-| codegraph 코드 그래프 (선택, 묻고 설치) | CLI·Claude Code 연결은 기기 전역, 인덱스는 `.codegraph/` |
+| codegraph 코드 그래프 (선택, 묻고 설치) | CLI·Claude Code 연결과 한국어 질의 규칙(`~/.claude/rules/codegraph-korean.md`)은 기기 전역, 인덱스는 `.codegraph/` |
 
 ## 구조
 

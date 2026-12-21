@@ -88,6 +88,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 - CLI: `command -v codegraph`가 없으면 `INFO`(설치 안 함). 이 항목의 나머지는 건너뛴다.
 - 연결: `claude mcp get codegraph`의 종료 코드가 0이 아니면 `WARN`(Claude가 그래프를 쓰지 못함). 명령 자체를 실행할 수 없으면 `INFO`(확인 불가). 해결: `/dev-harness:setup`을 다시 실행하면 전역 변경 내용을 설명하고 연결한다.
+- 한국어 질의 규칙: 연결이 `OK`일 때만 본다. `~/.claude/rules/codegraph-korean.md`가 없으면 `INFO`(한국어 질문에서 codegraph 자동 문맥이 거의 비어 있음). 해결: `/dev-harness:setup`을 다시 실행한다. 있으면 "원본 비교"대로 `T/rules/codegraph-korean.md`와 비교해 같으면 `OK`, 다르면 `WARN`(원본과 다름).
 - 인덱스: `codegraph status --json`의 `initialized`가 `false`면 `INFO`(이 프로젝트는 인덱싱 안 함). 해결: `codegraph init`.
   - 인덱싱돼 있으면 `fileCount`와 `lastIndexed`를 `OK`에 적는다.
   - `nodeCount`가 0이면 `WARN`(심볼이 없어 그래프가 비어 있음). `fileCount`는 YAML·설정 파일도 세므로 기준으로 쓰지 않는다. 해결: 소스 코드가 생긴 뒤 `codegraph index --force`로 다시 인덱싱하고, 개발 프로젝트가 아니면 `codegraph uninit`으로 지운다.
