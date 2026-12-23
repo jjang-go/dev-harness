@@ -37,7 +37,7 @@ SOFTWARE.
 
 - 원본: affaan-m/ECC
 - 스냅샷 기준: 커밋 `4adeee6732`(2026-12-13 받음)
-- 포함 방식: `commands/save-session.md`, `commands/resume-session.md`, `scripts/` 아래 파일은 원문을 수정하지 않았다. `skills/strategic-compact/SKILL.md`는 설치 방법 설명을 이 플러그인의 설치 방식에 맞게 바꾸고, 포함하지 않은 기능과 외부 링크에 대한 설명을 지웠다. 또 사용자가 스킬을 직접 호출했을 때 판단, 압축 전에 남길 것, 붙여 넣을 `/compact` 명령을 차례로 답하도록 "When Invoked Directly" 절을 더했다.
+- 포함 방식: `commands/save-session.md`, `commands/resume-session.md`, `scripts/` 아래 파일은 원문을 수정하지 않았다. `skills/strategic-compact/SKILL.md`는 설치 방법 설명을 이 플러그인의 설치 방식에 맞게 바꾸고, 포함하지 않은 기능과 외부 링크에 대한 설명을 지웠다.
 - 라이선스: MIT. 원본 저장소의 `LICENSE` 파일 전문은 아래와 같다.
 
 ```

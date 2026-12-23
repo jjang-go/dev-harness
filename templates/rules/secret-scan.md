@@ -32,7 +32,8 @@
   OS=$(uname -s | tr 'A-Z' 'a-z')
   case $(uname -m) in x86_64|amd64) ARCH=x64 ;; aarch64|arm64) ARCH=arm64 ;; armv7l) ARCH=armv7 ;; *) echo "지원하지 않는 CPU: $(uname -m)"; exit 1 ;; esac
   F=gitleaks_${V}_${OS}_${ARCH}.tar.gz
-  cd "$(mktemp -d)"
+  D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
+  cd "$D"
   curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/$F"
   curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_checksums.txt"
   line=$(grep " $F\$" "gitleaks_${V}_checksums.txt") || { echo "체크섬 목록에 $F 없음"; exit 1; }

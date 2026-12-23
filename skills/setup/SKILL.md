@@ -1,6 +1,6 @@
 ---
 name: setup
-description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지와 Claude 읽기 차단, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode, 세션 도구, harness, security-audit, fluent-korean, Obsidian 지식 볼트, codegraph)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
+description: 현재 프로젝트에 dev-harness 규칙 세트(브랜치 전략, 커밋·README·PR·이슈 규칙, 비밀값 커밋 방지와 Claude 읽기 차단, CLAUDE.md, ARCHITECTURE.md, oh-my-claudecode, 세션 도구, harness, security-audit, fluent-korean, Obsidian 지식 볼트, codegraph, 플러그인 자동 갱신)를 초기 세팅한다. "하네스 세팅", "하네스 초기화", "harness setup" 요청 시 사용.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 현재 프로젝트에 하네스를 설치한다. 아래 순서대로 진행하고, 선택이 필요한 지점에서는 항상 `AskUserQuestion`으로 묻는다. 권장안이 있으면 첫 번째 선택지에 `(Recommended)`를 붙인다.
 
-- 질문, 진행 중 설명, 마지막 보고는 모두 한국어로 쓴다. 명령, 경로, 설정 키, 오류 원문은 그대로 둔다. 새로 세팅하는 환경에는 언어를 정해 줄 CLAUDE.md나 출력 스타일이 아직 없어서, 정하지 않으면 질문은 한국어인데 보고는 영어로 나올 수 있기 때문이다.
+- 질문, 진행 중 설명, 마지막 보고는 모두 한국어로 쓴다. 명령, 경로, 설정 키, 오류 원문은 그대로 둔다. 도구를 호출하기 전에 쓰는 한 줄짜리 진행 설명도 여기에 들어간다. 단계 파일에 영어 명령과 도구 이름이 많아 이런 짧은 설명이 영어로 나오기 쉽다(예: "Installing the OMC and harness plugins first." 대신 "OMC와 harness 플러그인을 먼저 설치합니다."). 새로 세팅하는 환경에는 언어를 정해 줄 CLAUDE.md나 출력 스타일이 아직 없어서, 정하지 않으면 질문은 한국어인데 보고는 영어로 나올 수 있기 때문이다.
 - 템플릿 원본은 `${CLAUDE_PLUGIN_ROOT}/templates/`다. 아래 `T/`는 이 경로를 줄여 쓴 것이다.
 - 대상은 현재 작업 디렉터리의 git 저장소 루트다. 저장소가 아니면 중단하고 `git init`을 먼저 안내한다.
 - 도구(플러그인, 스킬, 명령, CLI)를 설치할지 묻기 전에 이미 설치돼 있는지 먼저 확인하고, 설치돼 있지 않을 때만 묻는다. 이미 있는 도구는 알리기만 한다. 쓰고 있는 도구의 설치 여부를 다시 물으면 답할 필요가 없는 질문이 늘고, 실수로 다시 설치할 수 있기 때문이다.
@@ -74,5 +74,6 @@ setup의 명령은 모두 bash 문법이다. 시작하기 전에 실행 환경�
 | fluent-korean | `steps/fluent-korean.md` |
 | claude-obsidian | `steps/claude-obsidian.md` |
 | codegraph | `steps/codegraph.md` |
+| 자동 갱신 | `steps/auto-update.md` |
 | 샌드박스 적용 | `steps/sandbox.md` |
 | 마무리 | `steps/finish.md` |
