@@ -2,6 +2,27 @@
 
 릴리스마다 사용자가 알아야 할 변경을 적는다. 괄호 안 번호는 해당 PR이다. 0.4.0까지의 단계 번호(①~⑪)는 각 릴리스 당시의 `/dev-harness:setup` 번호다. 0.5.0부터는 단계를 이름으로 적는다.
 
+## 0.6.0 (2026-12-24)
+
+0.5.0 이전 버전은 자동 갱신이 꺼져 있으므로 한 번은 직접 갱신한다: `claude plugin marketplace update jjang-go`, `claude plugin update dev-harness@jjang-go --scope user`. 그다음 `/dev-harness:setup`을 다시 실행하면 자동 갱신 단계와 새 훅이 설치된다.
+
+### 추가
+
+- `/dev-harness:update`: 하네스 도구(플러그인, oh-my-claudecode, codegraph, security-audit, `~/.claude` 복사본)가 최신인지 확인하고 갱신한다 (#42)
+- setup 자동 갱신 단계·doctor 15: 하네스 마켓 중 자동 갱신이 꺼진 것을 묻고 `extraKnownMarketplaces.<마켓>.autoUpdate`를 켠다 (#42)
+- 갱신 알림 훅: 세션을 시작할 때 하루 한 번 낡은 설치본과 새 커밋을 확인해 알린다 (#42)
+- setup 세션 도구 단계: 세션 연계 훅. `/save-session` 뒤 볼트 저장 제안, 인자 없는 `/resume-session`은 이 저장소의 세션만 후보로 삼음, `/compact` 전에 `/save-session` 권장 (#41)
+- setup codegraph 단계: 한국어 질문을 코드 식별자로 바꿔 `codegraph_explore`를 호출하게 하는 전역 규칙 (#41)
+
+### 변경
+
+- setup과 update는 도구를 호출하기 전의 한 줄 설명도 한국어로 쓴다 (#44)
+
+### 수정
+
+- gitleaks 설치 스크립트가 임시 폴더를 지우지 않아 tar와 체크섬 파일이 남던 문제 (#43)
+- `strategic-compact`를 직접 호출하면 `/compact` 요약이 지나치게 길어져 붙여 넣어도 명령으로 실행되지 않던 문제. #25에서 더한 직접 호출 출력 형식을 지우고 원본 동작으로 되돌렸다 (#45)
+
 ## 0.5.0 (2026-12-19)
 
 ### 추가
