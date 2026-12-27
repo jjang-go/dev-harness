@@ -1,0 +1,1 @@
+../../templates/rules/readme-guidelines.md
