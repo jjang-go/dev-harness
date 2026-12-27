@@ -1,3 +1,4 @@
+# 작성 규칙의 원본: .claude/rules/pr-issue-guidelines.md. 이 주석과 다르면 규칙을 따른다.
 name: 기능 요청
 description: 새 기능이나 개선을 제안한다.
 title: "[기능] "
