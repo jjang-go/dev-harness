@@ -22,3 +22,5 @@
 # 이슈 참조 (이슈가 있을 때만)
 # Resolves: #123
 # See also: #456
+
+# 작성 규칙의 원본: .claude/rules/commit-message.md. 이 주석과 다르면 규칙을 따른다.
