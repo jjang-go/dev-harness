@@ -16,6 +16,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - `WARN`: 동작하지만 확인이 필요한 상태 (원본과 다름, 낡음)
   - `INFO`: 선택 설치라 없어도 정상인 상태
 - setup의 단계를 이름으로 가리키면 setup 스킬(`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md`)의 "순서" 표에서 그 단계의 파일을 찾아 읽는다.
+- 최소 버전, 권장 값, 설치할 파일 목록처럼 setup 단계 파일이나 규칙에 원본이 있는 값은 그곳에서 읽어 판정하고, 보고에는 읽은 값을 그대로 적는다. 값을 여기에 다시 적지 않는 것은 원본이 바뀌면 점검도 함께 따라가게 하기 위해서다.
 - 문제가 있으면 항목마다 고치는 방법을 한 줄로 붙인다. 설치가 빠진 경우는 `/dev-harness:setup`을 안내한다.
 - 고치는 방법은 대상 프로젝트 안에서 바로 할 수 있는 행동으로 쓴다. 플러그인 내부 경로(`templates/...`)는 대상 프로젝트에 없으므로 가리키지 않는다. 템플릿 내용이 필요하면 필요한 부분(예: 섹션 제목 목록)을 보고에 직접 보여 준다.
 
@@ -63,18 +64,11 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 5. 규칙과 템플릿 존재
 
-아래 파일이 모두 있는지 본다. 없으면 `FAIL`.
-
-- `.claude/rules/commit-message.md`
-- `.claude/rules/readme-guidelines.md`
-- `.claude/rules/pr-issue-guidelines.md`
-- `.claude/rules/secret-scan.md`
-- `docs/specs/TEMPLATE.md`
+setup 공통 설치 단계 표에서 설치 위치가 `.claude/rules/`인 행과, 선택값 기반 설치 단계 표에서 조건이 `공통`인 행의 설치 위치가 모두 있는지 본다. 없으면 `FAIL`. 나머지 공통 설치 파일(`.gitmessage`, 훅, `secret-files`, `.gitleaks.toml`)은 1·8번에서 본다.
 
 플랫폼 파일은 `.github/` 또는 `.gitlab/` 중 어느 쪽이 있는지로 판단한다.
 
-- `.github/`가 있으면 `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/bug_report.yml`, `ISSUE_TEMPLATE/feature_request.yml`이 있는지 본다.
-- `.gitlab/`이 있으면 `merge_request_templates/Default.md`, `issue_templates/Bug.md`, `issue_templates/Feature.md`가 있는지 본다.
+- 있는 쪽마다 선택값 기반 설치 단계 표의 그 플랫폼 행에 있는 원본 디렉터리(`T/platforms/<플랫폼>/`) 아래 파일이 같은 상대 경로로 모두 있는지 본다. 빠진 파일을 나열한다.
 - 둘 다 없으면 `FAIL`. 둘 다 있으면 `INFO`(양쪽 설치됨).
 - `git remote get-url origin`의 호스트와 설치된 플랫폼이 어긋나면 `WARN`.
 
@@ -103,8 +97,8 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 - 비밀값 설정: 루트 `.gitleaks.toml`이 없으면 `INFO`(gitleaks 기본 규칙만 적용됨). 있는데 `useDefault = true`가 없으면 `WARN`(gitleaks 기본 규칙이 꺼지고 이 파일의 규칙만 적용됨. 팀이 의도했을 수도 있다).
 - gitleaks: `gitleaks version`을 본다. 해결 방법은 모두 `.claude/rules/secret-scan.md`의 "gitleaks 설치" 절을 따르라는 것이다.
   - 없으면 `WARN`(비밀값을 최소 내장 패턴으로만 검사하고 `.gitleaks.toml`이 적용되지 않음).
-  - 8.25보다 낮거나 버전 번호가 아닌 문구가 나오면 `FAIL`(훅이 실행 오류로 모든 커밋을 막음). `command -v gitleaks` 경로를 함께 적는다.
-  - 8.25 이상이면 버전을 `OK`에 적는다.
+  - 그 절의 최소 버전보다 낮거나 버전 번호가 아닌 문구가 나오면 `FAIL`(훅이 실행 오류로 모든 커밋을 막음). `command -v gitleaks` 경로를 함께 적는다.
+  - 최소 버전 이상이면 버전을 `OK`에 적는다.
 - `.gitignore`: `secret-files`의 패턴 줄(주석 제외) 중 `.gitignore`에 없는 줄이 있으면 `INFO`로 나열한다(선택 설치. 훅이 커밋은 막는다).
 - Claude 읽기 차단: `.claude/settings.json`의 `permissions.deny`를 `secret-files`와 맞춰 본다. 기대 항목은 `.claude/rules/secret-scan.md`의 "목록 맞추기" 표로 만들고, 문자열이 정확히 같을 때만 대응으로 본다. 해결은 모두 `/dev-harness:setup`을 다시 실행하거나 그 표대로 직접 고치는 것이다. 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
   1. 파일이 없거나 `Read(` 항목이 하나도 없으면 `INFO`(설치 안 함. Claude가 비밀 파일을 읽을 수 있음)만 보고하고 나머지와 샌드박스 줄은 건너뛴다.
@@ -121,18 +115,18 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 
 ### 9. fluent-korean 출력 스타일
 
-선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup fluent-korean 단계의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 전역 `fluent-korean:fluent-korean-not-coding`, 개발 프로젝트 `fluent-korean:fluent-korean`이다.
+선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup fluent-korean 단계의 세 층을 차례로 보고, 층마다 한 줄로 보고하며 각각 합계에 센다. 권장 값은 setup fluent-korean 단계에 있는 두 스타일 값이다. 아래에서 "전역 권장 값"은 not-coding 스타일, "코딩용 값"은 코딩 지침을 유지하는 스타일을 말한다.
 
 - 아래 세 파일(`~/.claude/settings.json`, `.claude/settings.local.json`, `.claude/settings.json`) 중 JSON으로 읽을 수 없는 파일이 있으면 해당 층을 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함)으로 보고한다.
 - 플러그인: `fluent-korean@` 항목을 "플러그인 판정"대로 본다.
   - 꺼져 있을 때의 영향: 스타일을 골라도 적용되지 않음.
   - user 범위가 필요한 이유: 전역 not-coding 스타일을 다른 프로젝트에도 적용하기 위해서다.
 - 전역: `~/.claude/settings.json`의 `outputStyle`을 본다.
-  - `fluent-korean:fluent-korean-not-coding`이면 `OK`.
+  - 전역 권장 값이면 `OK`.
   - 없으면 `WARN`(fluent-korean이 적용되지 않음). 다른 값이면 값을 적어 `WARN`(사용자가 의도했을 수도 있다).
-  - 해결: `/dev-harness:setup`을 다시 실행하거나 `"outputStyle": "fluent-korean:fluent-korean-not-coding"`을 넣는다.
+  - 해결: `/dev-harness:setup`을 다시 실행하거나 `outputStyle`에 전역 권장 값을 넣는다.
 - 프로젝트: `.claude/settings.local.json`, `.claude/settings.json` 순으로 처음 나오는 `outputStyle`이 이 프로젝트에 실제로 적용되는 값이다. 없으면 전역 값이 적용된다. doctor는 묻지 않으므로 개발 프로젝트 여부는 setup의 "개발 프로젝트 판정" 감지 기준으로 정한다. codegraph 인덱스는 7번에서 본 결과를 쓴다. setup과 판정을 맞추기 위해서다.
-  - 개발 프로젝트로 감지되고 적용 값이 `fluent-korean:fluent-korean`이면 어느 파일에서 왔는지 적어 `OK`. 아니면 `WARN`(코딩 지침이 빠진 스타일이나 기본 스타일이 적용됨. setup에서 개발 프로젝트가 아니라고 답했다면 무시해도 된다). 해결: `.claude/settings.local.json`에 `"outputStyle": "fluent-korean:fluent-korean"`을 넣는다.
+  - 개발 프로젝트로 감지되고 적용 값이 코딩용 값이면 어느 파일에서 왔는지 적어 `OK`. 아니면 `WARN`(코딩 지침이 빠진 스타일이나 기본 스타일이 적용됨. setup에서 개발 프로젝트가 아니라고 답했다면 무시해도 된다). 해결: `.claude/settings.local.json`의 `outputStyle`에 코딩용 값을 넣는다.
   - 감지되지 않으면 적용 값을 적어 `INFO`(개발 프로젝트가 아니면 전역 값이 맞다. 코드가 감지 기준 밖에 있을 수도 있다).
 - 위 세 파일 중 `outputStyle`이 대소문자를 무시하고 `fluent-korean`을 포함하는데 두 권장 값 중 어느 것과도 정확히 같지 않으면(대소문자, `fluent-korean:` 접두어 누락 등) 그 파일이 속한 층(전역 또는 프로젝트)의 줄을 `WARN`으로 하고 이유를 덧붙인다. 줄을 따로 만들거나 따로 세지 않는다. 이름이 정확히 맞지 않으면 경고 없이 기본 스타일이 적용되기 때문이다.
 
@@ -145,7 +139,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 꺼져 있을 때의 영향: 스킬과 훅이 동작하지 않음.
   - user 범위가 필요한 이유: 여러 프로젝트에서 같은 볼트를 쓰기 위해서다.
 - Python: `command -v python3`와 `python3 --version`을 본다. 플러그인의 훅과 CLI가 이 `python3`로 실행된다.
-  - 없거나 3.11보다 낮으면 `FAIL`(플러그인 스킬과 훅이 실행되지 않음). `which -a python3` 결과를 함께 적는다. 해결: `/dev-harness:setup`을 다시 실행하면 관리 도구를 파악해 설치를 제안한다. 더 높은 버전이 이미 있으면 그 디렉터리를 셸 설정에서 `PATH` 앞쪽에 두고 Claude Code를 다시 시작한다.
+  - 없거나 setup claude-obsidian 단계 Python 층의 최소 버전보다 낮으면 `FAIL`(플러그인 스킬과 훅이 실행되지 않음). `which -a python3` 결과를 함께 적는다. 해결: `/dev-harness:setup`을 다시 실행하면 관리 도구를 파악해 설치를 제안한다. 더 높은 버전이 이미 있으면 그 디렉터리를 셸 설정에서 `PATH` 앞쪽에 두고 Claude Code를 다시 시작한다.
   - `curl -fsSL --max-time 10 https://endoflife.date/api/python.json`에서 같은 계열(`cycle`)을 찾는다. 오늘 날짜(`date +%F`)가 `eol`을 지났으면 `WARN`(지원 종료로 보안 수정을 받지 못함), 버전이 `latest`보다 낮으면 `WARN`(보안 패치가 빠졌을 수 있음). 두 경우 모두 `eol`과 `latest`를 적는다. 조회에 실패하면 버전만 적어 `INFO`(취약 여부 확인 불가).
   - 그 밖에는 버전과 경로를 `OK`에 적는다.
 - 볼트 경로: `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json` 순으로 처음 나오는 `env.CLAUDE_OBSIDIAN_VAULT`가 이 프로젝트에 실제로 적용되는 값이다. 어느 파일에서 왔는지 함께 적는다. JSON으로 읽을 수 없는 파일이 있으면 `WARN`(Claude Code가 이 파일의 설정을 적용하지 못함).
@@ -168,7 +162,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   - 꺼져 있을 때의 영향: 스킬, 에이전트, 훅이 동작하지 않음.
   - user 범위가 필요한 이유: 모든 프로젝트에서 OMC 스킬과 에이전트를 쓰기 위해서다.
   - 판정이 `INFO`(설치 안 함)인데 `command -v omc`가 있고 `~/.claude/.omc-version.json`도 있으면, 그 줄을 `INFO`(플러그인 없이 CLI로 세팅됨. 하네스는 플러그인 방식을 기준으로 하며, 둘을 섞으면 훅과 스킬이 중복됨)로 바꿔 적는다. 나머지 층은 그대로 건너뛴다.
-- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 20보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하면 macOS·Linux에서는 관리 도구를 파악해 설치를 제안한다. native Windows에서는 nodejs.org의 설치 파일로 LTS를 설치한다. 쓰지 않으려면 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
+- Node: 플러그인이 켜져 있을 때만 본다. `command -v node`가 없거나 `node --version`이 setup oh-my-claudecode 단계 Node 층의 최소 버전보다 낮으면 `WARN`(플러그인 훅이 실행되지 않아 모든 세션에서 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하면 macOS·Linux에서는 관리 도구를 파악해 설치를 제안한다. native Windows에서는 nodejs.org의 설치 파일로 LTS를 설치한다. 쓰지 않으려면 `claude plugin disable <id>`로 끈다. 그 밖에는 버전을 `OK`에 적는다.
 - CLI: `command -v omc`가 없으면 `INFO`(플러그인만 사용. `omc doctor`·`omc update`를 쓸 수 없음). 있으면 `omc --version`의 버전을 `OK`에 적는다.
 - 전역 세팅: 아래 순서로 처음 해당하는 판정 하나만 적는다.
   1. `~/.claude/.omc-config.json`을 JSON으로 읽을 수 없으면 `WARN`(OMC가 설정을 읽지 못함).
@@ -191,13 +185,13 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
   2. 한 도구만 0개면 `WARN`(그 도구에서는 호출 수를 세지 않고 제안도 나오지 않음). 해결: `/dev-harness:setup`을 다시 실행한다.
   3. 한 도구에 `command` 문자열이 서로 다른 이 훅이 두 개 이상이면 `WARN`(제안이 두 번씩 나옴). 해결: 그 도구에 걸린 항목 중 하나를 지운다. 문자열이 같은 훅은 Claude Code가 한 번만 실행하므로 해당하지 않는다.
   4. 훅이 걸려 있는데 `~/.claude/scripts/hooks/suggest-compact.js`가 없으면 `WARN`(Edit·Write를 할 때마다 훅 실행 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하거나 훅 항목을 지운다.
-  5. 훅이 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(Edit·Write를 할 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
+  5. 훅이 걸려 있는데 `command -v node`가 없거나 `node --version`이 setup 세션 도구 단계 4번의 기준보다 낮으면 `WARN`(Edit·Write를 할 때마다 훅 오류가 남). 해결: 그 기준 이상의 Node.js를 설치하거나 훅 항목을 지운다.
   6. 훅이 걸려 있고 위에 해당하지 않으면 `OK`.
 - 세션 연계 훅: `~/.claude/scripts/hooks/dev-harness-session-link.js`도 없고 setup 세션 도구 단계의 세션 연계 훅 기준표에 있는 세 곳 어디에도 걸려 있지 않으면 `INFO`(설치 안 함). 아래 중 해당하는 것을 모두 한 줄씩 보고한다.
   1. 파일이 있으면 "원본 비교"대로 `T/session-link/session-link.js`와 비교해 다르면 `WARN`(원본과 다름).
   2. 파일은 있는데 세 곳 중 걸려 있지 않은 곳이 있으면 빠진 이벤트를 적고 `WARN`(그 시점에는 지시가 들어가지 않음). 해결: `/dev-harness:setup`을 다시 실행한다.
   3. 한 곳이라도 걸려 있는데 파일이 없으면 `WARN`(그 이벤트마다 훅 실행 오류가 남). 해결: `/dev-harness:setup`을 다시 실행하거나 훅 항목을 지운다.
-  4. 걸려 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(프롬프트를 보낼 때마다 훅 오류가 남). 해결: Node.js 18 이상을 설치하거나 훅 항목을 지운다.
+  4. 걸려 있는데 `command -v node`가 없거나 `node --version`이 위 5번과 같은 기준보다 낮으면 `WARN`(프롬프트를 보낼 때마다 훅 오류가 남). 해결: 그 기준 이상의 Node.js를 설치하거나 훅 항목을 지운다.
   5. 한 곳에 `command` 문자열이 서로 다른 이 훅이 두 개 이상이면 `WARN`(지시가 두 번씩 들어감).
   6. 위에 해당하지 않으면 `OK`.
 - 겹침: setup의 "플러그인 층 공통 절차" 1번 기준으로 `id`가 `ecc@`로 시작하는 항목이 켜져 있고 위 훅도 걸려 있으면 `WARN`(그 플러그인도 같은 훅을 실행하므로 제안이 두 번씩 나옴). 해결: 한쪽만 남긴다. 그 밖에는 줄을 만들지 않는다.
@@ -215,7 +209,7 @@ allowed-tools: Read Glob Grep Bash(git config *) Bash(git rev-parse *) Bash(git 
 선택 설치다. 하네스 동작을 막지 않는 개인 환경 설정이므로 `FAIL`은 쓰지 않는다. setup security-audit 단계의 설치 위치를 한 줄로 보고하고 합계에 센다. 원본을 하네스에 두지 않으므로 원본 비교는 하지 않는다.
 
 - `~/.claude/skills/security-audit/SKILL.md`가 없으면 `INFO`(설치 안 함).
-- 있는데 `command -v node`가 없거나 `node --version`이 18보다 낮으면 `WARN`(보안 질문과 부분 검토는 되지만 전체 감사 스크립트가 실행되지 않음). 해결: Node.js 18 이상을 설치한다. oh-my-claudecode 플러그인을 쓰는 경우에는 `/dev-harness:setup`을 다시 실행하면 그 단계의 Node 층에서 설치를 제안한다.
+- 있는데 `command -v node`가 없거나 `node --version`이 setup security-audit 단계에 적힌 감사 스크립트의 최소 버전보다 낮으면 `WARN`(보안 질문과 부분 검토는 되지만 전체 감사 스크립트가 실행되지 않음). 해결: 그 버전 이상의 Node.js를 설치한다. oh-my-claudecode 플러그인을 쓰는 경우에는 `/dev-harness:setup`을 다시 실행하면 그 단계의 Node 층에서 설치를 제안한다.
 - 그 밖에는 `OK`. 자동으로 갱신되지 않으므로 `/dev-harness:update`로 갱신한다고 덧붙인다. `.dev-harness-source`가 없으면 설치 커밋을 몰라 갱신 알림이 나오지 않는다고 함께 적는다.
 
 ### 15. 플러그인 자동 갱신
