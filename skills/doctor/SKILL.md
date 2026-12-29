@@ -170,8 +170,8 @@ setup 공통 설치 단계 표에서 설치 위치가 `.claude/rules/`인 행과
   3. `.omc-version.json`의 `version`이 `omc --version`과 다르면 `WARN`(세팅이 예전 버전). 해결: `omc setup`을 다시 실행한다.
   4. 그 밖에는 `OK`.
 - 커밋 제외: 플러그인이 켜져 있을 때만 보고, 처음 해당하는 판정 하나만 적는다.
-  1. `git ls-files .omc ':!.omc/skills'`에 파일이 있으면 `WARN`(OMC 세션 상태가 커밋되어 있음). 해결: 목록을 보여 주고 `git rm -r --cached`로 추적을 끊은 뒤 아래 세 줄을 넣는다.
-  2. `git check-ignore -q .omc/state/x`가 실패하면 `INFO`(`.omc/` 실행 상태가 `git status`에 나타남). 해결: `/dev-harness:setup`을 다시 실행하거나, git 전역 제외 파일(기본 `~/.config/git/ignore`) 또는 `.gitignore`에 `.omc/*`와 `!.omc/skills/` 두 줄을 넣는다.
+  1. `git ls-files .omc ':!.omc/skills'`에 파일이 있으면 `WARN`(OMC 세션 상태가 커밋되어 있음). 해결: 목록을 보여 주고 `git rm -r --cached`로 추적을 끊은 뒤 2번 해결의 줄을 넣는다.
+  2. `git check-ignore -q .omc/state/x`가 실패하면 `INFO`(`.omc/` 실행 상태가 `git status`에 나타남). 해결: `/dev-harness:setup`을 다시 실행하거나, setup oh-my-claudecode 단계 커밋 제외 층 2번의 세 줄을 그 층이 정한 git 전역 제외 파일 위치 또는 `.gitignore`에 넣는다.
   3. 그 밖에는 `OK`.
 - CLI가 있으면 합계 바로 앞에 `omc doctor`로 OMC 설치를 자세히 진단할 수 있다고 한 줄 안내한다. 판정이나 합계에는 넣지 않는다.
 

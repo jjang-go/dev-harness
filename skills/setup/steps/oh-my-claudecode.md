@@ -56,7 +56,7 @@ OMC의 훅은 모두 `node`로 실행되므로 Node.js 20 이상이 필요하다
      - 쓸 수 없으면 `sudo`가 필요하다고 알리고 `플러그인으로 세팅 (Recommended)` / `직접 sudo로 설치`를 묻는다. `sudo`로 설치하면 root 소유 파일이 남아 이후 `omc update`에도 `sudo`가 필요해지기 때문에 권하지 않는다. `직접 sudo로 설치`를 고르면 Claude가 실행하지 않는다. Bash 도구에는 터미널이 없어 `sudo`가 비밀번호를 받지 못하기 때문이다. 사용자에게 프롬프트에 `! sudo npm i -g oh-my-claude-sisyphus@latest`를 입력하라고 안내하고, 끝났다고 하면 아래 확인으로 간다.
    - 설치 명령이 실패하면 오류를 보고하고 "플러그인으로 세팅"으로 간다. 다른 설치 방법으로 자동으로 바꾸지 않는다. 사용자가 승인한 것은 보여 준 명령뿐이기 때문이다.
    - 설치한 뒤 `command -v omc`로 다시 확인한다. 찾지 못하면 `"$(npm config get prefix)/bin/omc"`가 있는지 본다.
-     - 있으면 그 `bin` 폴더가 `PATH`에 없는 것이다. 그 폴더를 `NPM_BIN`으로 기록하고, 이번 setup에서 `omc`·`codegraph`를 실행하는 명령 앞에 `PATH="<NPM_BIN>:$PATH"`를 붙인다. 이어서 셸 설정 파일(`basename "$SHELL"`이 `zsh`면 `~/.zshrc`, 그 밖에는 `~/.bashrc`) 끝에 `export PATH="<NPM_BIN>:$PATH"` 줄을 넣을지 `추가 (Recommended)` / `추가 안 함`을 묻는다. 넣지 않으면 새 터미널에서도 `omc`와 npm으로 설치한 다른 명령을 찾지 못한다고 알린다.
+     - 있으면 그 `bin` 폴더가 `PATH`에 없는 것이다. 그 폴더를 `NPM_BIN`으로 기록하고, 이번 setup에서 `omc`·`codegraph`를 실행하는 명령 앞에 `PATH="<NPM_BIN>:$PATH"`를 붙인다. 이어서 셸 설정 파일(`basename "$SHELL"`이 `zsh`면 `~/.zshrc`, `bash`면 `~/.bashrc`) 끝에 `export PATH="<NPM_BIN>:$PATH"` 줄을 넣을지 `추가 (Recommended)` / `추가 안 함`을 묻는다. 그 밖의 셸은 이 파일들을 읽지 않으므로 줄만 보여 주고 직접 넣으라고 안내한다. 넣지 않으면 새 터미널에서도 `omc`와 npm으로 설치한 다른 명령을 찾지 못한다고 알린다.
      - 없으면 설치가 실패한 것으로 보고 "플러그인으로 세팅"으로 간다.
 4. **전역 세팅 층**: CLI가 있고 플러그인 층에서 user 범위 항목을 쓰게 됐을 때만 진행한다.
    1. 세팅 여부를 본다. `omc setup`은 `~/.claude/.omc-version.json`을, `/oh-my-claudecode:omc-setup`은 `~/.claude/.omc-config.json`의 `setupCompleted`를 남긴다. 어느 한쪽만 있을 수도 있고 둘 다 있을 수도 있다. 읽을 수 없는 JSON이면 고치지 말고 그렇다고 보고한 뒤 이 층을 끝낸다.
